@@ -1,0 +1,85 @@
+import { Product } from "../types";
+
+const image = "/demo.nextmerce.com/_next/";
+export const products: Product[] = [
+  {
+    id: 1,
+    name: "AirPods Pro with MagSafe",
+    slug: "airpods-pro",
+    category: "Tech",
+    description:
+      "Immersive sound, active noise cancellation and a pocket-sized charging case.",
+    price: 249,
+    comparePrice: 279,
+    rating: 4.9,
+    reviews: 128,
+    image: image + "51bf79d5b889ae69a97e0a04434606c0947d8b5f-570x5122326.png",
+    badge: "Best seller",
+    featured: true,
+  },
+  {
+    id: 2,
+    name: "Apple Watch Ultra",
+    slug: "apple-watch-ultra",
+    category: "Tech",
+    description:
+      "A rugged smartwatch made for adventure, workouts and everyday life.",
+    price: 799,
+    comparePrice: 849,
+    rating: 4.8,
+    reviews: 86,
+    image: image + "7683842eedd40dfda0d5fbdc29e13a3fd02c5e4f-570x512a23d.png",
+    badge: "New",
+    featured: true,
+  },
+  {
+    id: 3,
+    name: "Portable Electric Grinder",
+    slug: "portable-electric-grinder",
+    category: "Home",
+    description:
+      "Fresh coffee anywhere with a compact, rechargeable ceramic burr grinder.",
+    price: 59,
+    comparePrice: 79,
+    rating: 4.7,
+    reviews: 54,
+    image: image + "af403fd1c9e6d18995f9fcc86bc0f1ff4fa8a51e-570x5121066.png",
+    featured: true,
+  },
+  {
+    id: 4,
+    name: "Everyday Canvas Backpack",
+    slug: "everyday-canvas-backpack",
+    category: "Lifestyle",
+    description:
+      "A clean, durable carry for workdays, weekends and everything between.",
+    price: 89,
+    rating: 4.6,
+    reviews: 41,
+    image: image + "c98a6bbd84ebba4f31a49f7d69abe9d3025f3fe5-570x51210d7.png",
+  },
+  {
+    id: 5,
+    name: "Smart Home Speaker",
+    slug: "smart-home-speaker",
+    category: "Tech",
+    description: "Room-filling audio and a smarter way to control your home.",
+    price: 129,
+    rating: 4.5,
+    reviews: 39,
+    image: image + "2be620f7ac309ca4d821aaa974acce33cc573274-570x51225a4.png",
+  },
+  {
+    id: 6,
+    name: "Essential Ceramic Set",
+    slug: "essential-ceramic-set",
+    category: "Home",
+    description:
+      "Minimal ceramic pieces designed to make daily rituals feel special.",
+    price: 74,
+    comparePrice: 96,
+    rating: 4.8,
+    reviews: 22,
+    image: image + "d4aca5771d00ffa45d35c07a22db2759787e4eae-570x5128871.png",
+  },
+];

@@ -1,0 +1,22 @@
+{
+  "name": "nextmerce-admin-panel",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "admin:create": "node scripts/create-admin.mjs",
+    "format": "prettier --write app lib package.json next.config.mjs"
+  },
+  "dependencies": {
+    "next": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "lucide-react": "latest",
+    "mysql2": "latest"
+  },
+  "devDependencies": {
+    "prettier": "latest"
+  }
+}
