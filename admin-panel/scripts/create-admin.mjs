@@ -1,9 +1,9 @@
 import mysql from "mysql2/promise";
 import crypto from "node:crypto";
 import { promisify } from "node:util";
-import { loadEnvConfig } from "@next/env";
+import nextEnv from "@next/env";
 
-loadEnvConfig(process.cwd());
+nextEnv.loadEnvConfig(process.cwd());
 const scrypt = promisify(crypto.scrypt);
 const { DATABASE_URL, ADMIN_EMAIL, ADMIN_NAME, ADMIN_PASSWORD } = process.env;
 if (!DATABASE_URL || !ADMIN_EMAIL || !ADMIN_NAME || !ADMIN_PASSWORD) {
