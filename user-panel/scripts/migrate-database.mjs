@@ -1,14 +1,22 @@
 import mysql from "mysql2/promise";
 import { readFile } from "node:fs/promises";
-import { loadEnvConfig } from "@next/env";
+import nextEnv from "@next/env";
 
-loadEnvConfig(process.cwd());
+nextEnv.loadEnvConfig(process.cwd());
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
   throw new Error("Set DATABASE_URL before running the database migration.");
 }
 
-const connection = await mysql.createConnection(databaseUrl);
+const ca = await readFile(new URL("../aiven-ca.pem", import.meta.url), "utf8");
+const connection = await mysql.createConnection({
+  uri: databaseUrl,
+  ssl: {
+    ca,
+    rejectUnauthorized: true,
+    verifyIdentity: true,
+  },
+});
 try {
   const schema = await readFile(
     new URL("../database/schema.sql", import.meta.url),
