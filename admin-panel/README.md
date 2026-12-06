@@ -15,7 +15,7 @@ database.
    ```powershell
    $env:ADMIN_EMAIL = "admin@example.com"
    $env:ADMIN_NAME = "Store Admin"
-   $env:ADMIN_PASSWORD = "use-a-unique-password-of-at-least-12-characters"
+   $env:ADMIN_PASSWORD = "use-a-unique-password-of-at-least-8-characters"
    npm run admin:create
    ```
 

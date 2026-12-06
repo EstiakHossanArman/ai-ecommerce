@@ -707,8 +707,8 @@ h2 {
 }
 .detail-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 80px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(32px, 6vw, 80px);
   align-items: center;
   margin-top: 32px;
 }
@@ -716,6 +716,7 @@ h2 {
   background: var(--cream);
   height: 550px;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
 }
 .detail-image img {
@@ -729,6 +730,13 @@ h2 {
   line-height: 1.05;
   letter-spacing: -2px;
   margin: 0 0 18px;
+}
+.detail-copy,
+.related-products {
+  overflow-wrap: anywhere;
+}
+.related-products .product-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .related-products {
   margin-top: 110px;
@@ -1143,6 +1151,7 @@ h2 {
     justify-content: space-between;
   }
   .detail-grid {
+    grid-template-columns: minmax(0, 1fr);
     margin-top: 22px;
   }
   .related-products {
@@ -1150,7 +1159,13 @@ h2 {
     padding-top: 45px;
   }
   .detail-image {
-    height: 380px;
+    height: auto;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    max-height: 380px;
+  }
+  .related-products .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .checkout {
     padding: 55px 0 90px;
@@ -1262,15 +1277,29 @@ h2 {
     width: 100%;
   }
   .detail {
-    padding-top: 28px;
+    padding: 22px 0 64px;
   }
-  .detail-image {
-    height: 285px;
+  .detail-grid {
+    gap: 24px;
   }
   .detail-copy h1 {
-    font-size: 36px;
+    font-size: clamp(28px, 8vw, 36px);
+    letter-spacing: -0.035em;
   }
-  .purchase {
+  .related-products {
+    margin-top: 44px;
+    padding-top: 28px;
+  }
+  .related-products .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .related-products h2 {
+    font-size: 28px;
+    margin: 0;
+  }
+  .detail .purchase {
     align-items: stretch;
     flex-direction: column;
     margin: 25px 0;
@@ -1279,8 +1308,11 @@ h2 {
     justify-content: space-between;
     width: 100%;
   }
-  .purchase .button {
-    justify-content: space-between;
+  .detail .quantity button {
+    min-width: 48px;
+  }
+  .detail .purchase .button {
+    justify-content: center;
     width: 100%;
   }
   .form-row {

@@ -11,8 +11,8 @@ if (!DATABASE_URL || !ADMIN_EMAIL || !ADMIN_NAME || !ADMIN_PASSWORD) {
     "Set DATABASE_URL, ADMIN_EMAIL, ADMIN_NAME, and ADMIN_PASSWORD to provision an admin account.",
   );
 }
-if (ADMIN_PASSWORD.length < 12 || ADMIN_PASSWORD.length > 128) {
-  throw new Error("ADMIN_PASSWORD must be between 12 and 128 characters.");
+if (ADMIN_PASSWORD.length < 8 || ADMIN_PASSWORD.length > 128) {
+  throw new Error("ADMIN_PASSWORD must be between 8 and 128 characters.");
 }
 
 const email = ADMIN_EMAIL.trim().toLowerCase();
