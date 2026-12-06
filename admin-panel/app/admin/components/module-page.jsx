@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import AdminShell from "./admin-shell";
+import Pagination from "./pagination";
 
 const config = {
   Orders: {
@@ -83,6 +84,8 @@ export default function ModulePage({
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const pageSize = title === "Settings" || title === "Reports" ? 0 : 8;
 
   const load = async () => {
     if (!settings) return;
@@ -110,6 +113,15 @@ export default function ModulePage({
     load();
   }, [title]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [title, items.length]);
+
+  const pageCount = pageSize ? Math.max(1, Math.ceil(items.length / pageSize)) : 1;
+  const visibleItems = pageSize
+    ? items.slice((page - 1) * pageSize, page * pageSize)
+    : items;
+
   const tableRows = useMemo(() => {
     if (title === "Settings" && items[0])
       return settings.fields.map((field) => [
@@ -118,45 +130,45 @@ export default function ModulePage({
       ]);
     if (title === "Reports" && items[0]) return Object.entries(items[0]);
     if (title === "Inventory")
-      return items.map((item) => [
+      return visibleItems.map((item) => [
         item.product || item.name,
         item.stock,
         item.status,
       ]);
     if (title === "Categories")
-      return items.map((item) => [
+      return visibleItems.map((item) => [
         item.name,
         item.product_count ?? 0,
         item.status,
       ]);
     if (title === "Coupons")
-      return items.map((item) => [
+      return visibleItems.map((item) => [
         item.code,
         `${item.discount}%`,
         item.status || "Active",
       ]);
     if (title === "Customers")
-      return items.map((item) => [
+      return visibleItems.map((item) => [
         item.name || item.email,
         item.orders ?? 0,
         item.status || "Active",
       ]);
     if (title === "Orders")
-      return items.map((item) => [
+      return visibleItems.map((item) => [
         item.id,
         item.customer,
         item.total,
         item.status,
       ]);
     if (title === "Payments")
-      return items.map((item) => [
+      return visibleItems.map((item) => [
         item.order_id,
         item.method,
         item.amount,
         item.status,
       ]);
     return items;
-  }, [items, title, settings]);
+  }, [items, title, settings, visibleItems]);
 
   const save = async (event) => {
     event.preventDefault();
@@ -219,7 +231,6 @@ export default function ModulePage({
       <div className="adm-module">
         <div className="adm-pagehead">
           <div>
-            <small>Admin / {title}</small>
             <h1>{title}</h1>
             <p className="adm-muted">{description}</p>
           </div>
@@ -281,9 +292,9 @@ export default function ModulePage({
                           className="adm-btn outline small"
                           onClick={() =>
                             setEditing({
-                              ...items[index],
-                              expires_at: items[index].expires_at
-                                ? new Date(items[index].expires_at)
+                              ...visibleItems[index],
+                              expires_at: visibleItems[index].expires_at
+                                ? new Date(visibleItems[index].expires_at)
                                     .toISOString()
                                     .slice(0, 16)
                                 : "",
@@ -306,6 +317,12 @@ export default function ModulePage({
             </tbody>
           </table>
         </section>
+        <Pagination
+          page={page}
+          pageCount={pageCount}
+          total={items.length}
+          onChange={setPage}
+        />
         {editing && settings && (
           <>
             <button

@@ -55,7 +55,6 @@ export default function AdminDashboard() {
       <div className="adm-module">
         <div className="adm-pagehead">
           <div>
-            <small>Admin / Overview</small>
             <h1>Dashboard</h1>
             <p className="adm-muted">
               Live store performance and recent activity.

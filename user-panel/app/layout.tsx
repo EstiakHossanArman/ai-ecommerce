@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import "./user-prototype.css";
 import Header from "./components/header";
@@ -17,7 +18,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <Header />
+        <Suspense fallback={<header className="header" aria-hidden="true" />}>
+          <Header />
+        </Suspense>
         <div className="site-content">{children}</div>
         <Footer />
       </body>

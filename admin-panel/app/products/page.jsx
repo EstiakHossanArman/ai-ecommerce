@@ -9,6 +9,7 @@ import {
   saveProduct,
 } from "./services/product.service";
 import AdminShell from "../admin/components/admin-shell";
+import Pagination from "../admin/components/pagination";
 
 export default function ProductsPage() {
   const [products, setProducts] = useState([]);
@@ -18,6 +19,8 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 8;
   const load = async () => {
     setLoading(true);
     setError("");
@@ -51,6 +54,9 @@ export default function ProductsPage() {
       ),
     [products, query],
   );
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const visibleProducts = filtered.slice((page - 1) * pageSize, page * pageSize);
+  useEffect(() => setPage(1), [query, products.length]);
   const save = async (payload) => {
     try {
       const product = await saveProduct(payload);
@@ -82,7 +88,6 @@ export default function ProductsPage() {
       <div className="adm-module">
         <div className="adm-pagehead">
           <div>
-            <small>Admin / Products</small>
             <h1>Products</h1>
             <p className="adm-muted">Manage your store catalogue.</p>
           </div>
@@ -114,8 +119,14 @@ export default function ProductsPage() {
         {loading ? (
           <div className="adm-panel adm-loading">Loading products...</div>
         ) : (
-          <ProductTable rows={filtered} onEdit={setEditing} onDelete={remove} />
+          <ProductTable rows={visibleProducts} onEdit={setEditing} onDelete={remove} />
         )}
+        <Pagination
+          page={page}
+          pageCount={pageCount}
+          total={filtered.length}
+          onChange={setPage}
+        />
         {editing && (
           <>
             <button

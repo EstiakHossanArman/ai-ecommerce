@@ -1,0 +1,274 @@
+.adm-root.adm-workspace {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 8px;
+  height: 100vh;
+  height: 100svh;
+  padding: 8px;
+}
+
+.adm-root.adm-workspace.is-collapsed {
+  grid-template-columns: 60px minmax(0, 1fr);
+}
+
+.adm-workspace .adm-sidebar {
+  position: relative;
+  width: auto;
+  height: 100%;
+  min-height: 0;
+  padding: 12px 8px;
+  border: 1px solid #323237;
+  border-radius: 10px;
+  color: #fafafa;
+  box-shadow: var(--ap-shadow);
+}
+
+.adm-sidebar-heading,
+.adm-workspace .adm-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.adm-sidebar-heading {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.adm-workspace .adm-sidebar-brand {
+  padding: 4px;
+  color: inherit;
+  font-weight: 700;
+}
+
+.adm-brand-icon {
+  display: grid;
+  flex: 0 0 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--ap-cta);
+  color: #fff;
+}
+
+.adm-workspace .adm-sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.adm-workspace .adm-sidebar nav a.active {
+  background: var(--ap-cta);
+  color: #fff;
+}
+
+.adm-workspace .adm-sidebar nav svg {
+  flex: none;
+}
+
+.adm-workspace .adm-sidebar-close {
+  display: none;
+}
+
+.adm-workspace-body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+.adm-workspace .adm-header {
+  position: relative;
+  z-index: 10;
+  flex-wrap: nowrap;
+  min-height: 56px;
+  gap: 12px;
+  padding: 8px 16px;
+  border: 1px solid var(--ap-border);
+  border-radius: 10px;
+  box-shadow: var(--ap-shadow);
+}
+
+.adm-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ap-mut);
+}
+
+.adm-breadcrumb a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.adm-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.adm-breadcrumb [aria-current] {
+  color: var(--ap-dark);
+  font-weight: 600;
+}
+
+.adm-profile {
+  position: relative;
+  margin-inline-start: auto;
+}
+
+.adm-profile summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.adm-profile summary::-webkit-details-marker {
+  display: none;
+}
+
+.adm-profile-menu {
+  position: absolute;
+  inset: calc(100% + 8px) 0 auto auto;
+  display: grid;
+  gap: 6px;
+  min-width: 155px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid var(--ap-border);
+  border-radius: 8px;
+  box-shadow: var(--ap-shadow);
+}
+
+.adm-profile-menu span,
+.adm-profile-menu button {
+  padding: 8px;
+  text-align: start;
+}
+
+.adm-profile-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.adm-profile-menu button:hover {
+  background: #f4f4f5;
+}
+
+.adm-workspace .adm-content {
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 8px 0;
+  overflow: hidden auto;
+}
+
+.adm-workspace .adm-module {
+  padding: 8px 16px 24px;
+}
+
+.adm-workspace .adm-kpis {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+
+.adm-workspace .adm-grid2 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+}
+
+.adm-workspace .adm-panel,
+.adm-workspace .adm-kpi,
+.adm-workspace .adm-table {
+  min-width: 0;
+}
+
+.adm-workspace .adm-table table {
+  min-width: 0;
+}
+
+.adm-workspace .adm-table :is(th, td) {
+  overflow-wrap: anywhere;
+}
+
+.adm-workspace .adm-kpi > i {
+  flex-shrink: 0;
+}
+
+.adm-workspace .adm-footer {
+  border: 1px solid var(--ap-border);
+  border-radius: 8px;
+}
+
+.adm-skip {
+  position: fixed;
+  z-index: 110;
+  top: 8px;
+  left: 8px;
+  transform: translateY(-150%);
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ap-dark);
+}
+
+.adm-skip:focus {
+  transform: none;
+}
+
+@media (min-width: 701px) {
+  .adm-workspace.is-collapsed .adm-nav-label,
+  .adm-workspace.is-collapsed .adm-sidebar-title {
+    display: none;
+  }
+
+  .adm-workspace.is-collapsed .adm-sidebar nav a,
+  .adm-workspace.is-collapsed .adm-sidebar-brand {
+    justify-content: center;
+    padding-inline: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .adm-root.adm-workspace,
+  .adm-root.adm-workspace.is-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adm-workspace .adm-sidebar {
+    position: fixed;
+    inset: 8px auto 8px 8px;
+    width: min(248px, calc(100vw - 16px));
+    height: auto;
+    visibility: hidden;
+  }
+
+  .adm-workspace .adm-sidebar.open {
+    visibility: visible;
+  }
+
+  .adm-workspace .adm-sidebar-close {
+    display: inline-grid;
+  }
+
+  .adm-workspace .adm-module {
+    padding-inline: 8px;
+  }
+
+  .adm-workspace .adm-table :is(th, td) {
+    padding: 8px 6px;
+  }
+
+  .adm-workspace .adm-table .adm-btn.small {
+    padding-inline: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-workspace .adm-sidebar {
+    transition: none;
+  }
+}
