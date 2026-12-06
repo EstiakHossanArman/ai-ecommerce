@@ -1,5 +1,5 @@
-CREATE DATABASE IF NOT EXISTS nextmerce;
-USE nextmerce;
+﻿
+
 
 CREATE TABLE IF NOT EXISTS products (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -120,3 +120,4 @@ INSERT IGNORE INTO categories (name) VALUES
   ('Tech'),
   ('Home'),
   ('Lifestyle');
+
