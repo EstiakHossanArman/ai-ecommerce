@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "../../../lib/db";
+import { loadImages, syncImages } from "../../../lib/product-images";
 
 function validateProduct(body) {
   const name = String(body.name || "").trim();
@@ -62,7 +63,9 @@ export async function GET() {
             is_featured AS featured, is_active AS isActive, created_at
      FROM products WHERE is_active = TRUE ORDER BY created_at DESC`,
   );
-  return NextResponse.json({ data: rows, source: "mysql" });
+  const imageMap = await loadImages(db, rows.map((row) => row.id));
+  const data = rows.map((row) => ({ ...row, images: imageMap.get(row.id) || (row.image ? [{ src: row.image, url: row.image }] : []) }));
+  return NextResponse.json({ data, source: "mysql" });
 }
 
 export async function POST(request) {
@@ -117,11 +120,14 @@ export async function POST(request) {
       product.featured,
     ],
   );
+  const images = await syncImages(db, result.insertId, body.images);
+  product.image = images[0]?.src || product.image;
   return NextResponse.json(
     {
       data: {
         id: result.insertId,
         ...product,
+        images,
         slug,
         status: product.stock < 5 ? "Low stock" : "Active",
         isActive: 1,
@@ -187,10 +193,13 @@ export async function PATCH(request) {
       id,
     ],
   );
+  const images = await syncImages(db, id, body.images);
+  product.image = images[0]?.src || "";
   return NextResponse.json({
     data: {
       id,
       ...product,
+      images,
       status: product.stock < 5 ? "Low stock" : "Active",
     },
     source: "mysql",

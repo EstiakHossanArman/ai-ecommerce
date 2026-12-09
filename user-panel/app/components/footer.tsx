@@ -18,7 +18,7 @@ export default function Footer() {
         </div>
         <div>
           <h4>Help</h4>
-          <Link href="/checkout">Checkout</Link>
+          
           <Link href="/shop">Browse collection</Link>
         </div>
       </div>

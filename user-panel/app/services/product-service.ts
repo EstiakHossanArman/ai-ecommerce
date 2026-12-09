@@ -65,5 +65,18 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
      LIMIT 1`,
     [slug],
   );
-  return rows[0] ? mapProduct(rows[0]) : null;
+  if (!rows[0]) return null;
+  const product = mapProduct(rows[0]);
+  try {
+    const [images] = await db.execute<RowDataPacket[]>(
+      "SELECT id, url FROM product_images WHERE product_id = ? ORDER BY position, id",
+      [product.id],
+    );
+    const urls = images.map((row) => row.url || `/api/product-images/${row.id}`);
+    product.images = urls.length ? urls : product.image ? [product.image] : [];
+  } catch {
+    // product_images table is created by the admin panel on first upload.
+    product.images = product.image ? [product.image] : [];
+  }
+  return product;
 }

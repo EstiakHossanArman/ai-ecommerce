@@ -36,3 +36,22 @@ export function updateCartQuantity(id: number, quantity: number) {
       .filter((item) => item.quantity > 0),
   );
 }
+
+const DIRECT_KEY = "nextmerce-direct-order";
+export function setDirectOrder(product: Product, quantity = 1) {
+  const maximum = product.stock ?? Number.POSITIVE_INFINITY;
+  const item: CartItem = { ...product, quantity: Math.max(1, Math.min(maximum, quantity)) };
+  sessionStorage.setItem(DIRECT_KEY, JSON.stringify(item));
+}
+export function readDirectOrder(): CartItem[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const item = JSON.parse(sessionStorage.getItem(DIRECT_KEY) || "null") as CartItem | null;
+    return item ? [item] : [];
+  } catch {
+    return [];
+  }
+}
+export function clearDirectOrder() {
+  sessionStorage.removeItem(DIRECT_KEY);
+}

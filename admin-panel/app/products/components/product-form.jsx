@@ -11,9 +11,36 @@ const initial = {
   stock: "",
   description: "",
   image: "",
+  images: [],
   badge: "",
   featured: false,
 };
+
+const MAX_IMAGES = 8;
+
+function compress(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error(file.name + " is not a valid image."));
+    };
+    img.src = url;
+  });
+}
 
 export default function ProductForm({ value, categories, onCancel, onSaved }) {
   const [form, setForm] = useState(initial);
@@ -26,6 +53,33 @@ export default function ProductForm({ value, categories, onCancel, onSaved }) {
         <p>Select a product to edit or click Add product.</p>
       </div>
     );
+  const [imageError, setImageError] = useState("");
+  const images = form.images || [];
+  const addFiles = async (event) => {
+    const files = [...event.target.files].filter((f) => f.type.startsWith("image/"));
+    event.target.value = "";
+    setImageError("");
+    try {
+      const room = MAX_IMAGES - images.length;
+      if (files.length > room) setImageError("You can add up to " + MAX_IMAGES + " images.");
+      const added = [];
+      for (const file of files.slice(0, Math.max(0, room))) {
+        const dataUrl = await compress(file);
+        added.push({ key: crypto.randomUUID(), src: dataUrl, dataUrl });
+      }
+      setForm((current) => ({ ...current, images: [...(current.images || []), ...added] }));
+    } catch (error) {
+      setImageError(error.message);
+    }
+  };
+  const makeMain = (index) =>
+    setForm((current) => {
+      const next = [...current.images];
+      const [picked] = next.splice(index, 1);
+      return { ...current, images: [picked, ...next] };
+    });
+  const removeImage = (index) =>
+    setForm((current) => ({ ...current, images: current.images.filter((_, i) => i !== index) }));
   const update = (field, next) =>
     setForm((current) => ({ ...current, [field]: next }));
   const submit = async (event) => {
@@ -37,6 +91,7 @@ export default function ProductForm({ value, categories, onCancel, onSaved }) {
     try {
       await onSaved({
         ...form,
+        images: images.map(({ id, dataUrl, url }) => (id ? { id } : dataUrl ? { dataUrl } : { url })),
         price: Number(form.price),
         stock: Number(form.stock),
       });
@@ -78,14 +133,30 @@ export default function ProductForm({ value, categories, onCancel, onSaved }) {
           rows="4"
         />
       </label>
-      <label className="adm-field">
-        Image URL
-        <input
-          value={form.image || ""}
-          onChange={(e) => update("image", e.target.value)}
-          type="url"
-        />
-      </label>
+      <div className="adm-field">
+        Product images
+        <label className="adm-upload">
+          <input type="file" accept="image/*" multiple onChange={addFiles} hidden />
+          <span>＋ Choose images</span>
+          <small>{images.length}/{MAX_IMAGES} · the first image is the main image</small>
+        </label>
+        {imageError && <small className="adm-error">{imageError}</small>}
+        {images.length > 0 && (
+          <ul className="adm-thumbs">
+            {images.map((image, index) => (
+              <li key={image.key || image.id || image.src} className={index === 0 ? "main" : ""}>
+                <img src={image.src} alt={"Product image " + (index + 1)} />
+                {index === 0 ? (
+                  <span className="adm-thumb-badge">Main</span>
+                ) : (
+                  <button type="button" className="adm-thumb-main" onClick={() => makeMain(index)}>Set main</button>
+                )}
+                <button type="button" className="adm-thumb-remove" aria-label="Remove image" onClick={() => removeImage(index)}>×</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <label className="adm-field">
         Badge
         <input

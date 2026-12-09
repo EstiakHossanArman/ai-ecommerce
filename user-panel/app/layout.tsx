@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import "./globals.css";
 import "./user-prototype.css";
+import "./polish.css";
 import Header from "./components/header";
 import Footer from "./components/footer";
 

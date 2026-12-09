@@ -1,23 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { readCart } from "../lib/cart";
 
 export default function Header() {
-  const [count, setCount] = useState(0);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const activeCategory = searchParams.get("category");
   const isShopActive = pathname === "/shop" && !activeCategory;
-  useEffect(() => {
-    const sync = () =>
-      setCount(readCart().reduce((count, item) => count + item.quantity, 0));
-    sync();
-    window.addEventListener("cart-updated", sync);
-    return () => window.removeEventListener("cart-updated", sync);
-  }, []);
   return (
     <header className="header">
       <div className="container nav">
@@ -70,9 +60,6 @@ export default function Header() {
           </Link>
           <Link href="/account" aria-label="Account">
             Account
-          </Link>
-          <Link href="/cart" className="cart-link">
-            Bag <b>{count}</b>
           </Link>
         </div>
       </div>

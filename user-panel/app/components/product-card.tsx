@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import { Product } from "../types";
-import { addToCart } from "../lib/cart";
+import { setDirectOrder } from "../lib/cart";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 export default function ProductCard({
   product,
@@ -12,7 +13,7 @@ export default function ProductCard({
   onWishlistChange?: (saved: boolean) => void;
 }) {
   const [saved, setSaved] = useState(false);
-  const [added, setAdded] = useState(false);
+  const router = useRouter();
   useEffect(() => {
     try {
       const ids = JSON.parse(
@@ -25,8 +26,8 @@ export default function ProductCard({
   }, [product.id]);
   const add = () => {
     if (product.stock === 0) return;
-    addToCart(product);
-    setAdded(true);
+    setDirectOrder(product, 1);
+    router.push("/checkout?direct=1");
   };
   return (
     <article className="product-card">
@@ -70,12 +71,8 @@ export default function ProductCard({
           onClick={add}
           disabled={product.stock === 0}
         >
-          {product.stock === 0
-            ? "Out of stock"
-            : added
-              ? "Added to bag"
-              : "Add to bag"}{" "}
-          <span>＋</span>
+          {product.stock === 0 ? "Out of stock" : "Order now"}{" "}
+          <span>→</span>
         </button>
       </div>
     </article>

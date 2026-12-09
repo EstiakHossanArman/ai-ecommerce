@@ -20,6 +20,17 @@ CREATE TABLE IF NOT EXISTS products (
   INDEX idx_products_category_active (category, is_active)
 );
 
+CREATE TABLE IF NOT EXISTS product_images (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  product_id INT NOT NULL,
+  url VARCHAR(500) NULL,
+  mime VARCHAR(60) NULL,
+  data MEDIUMBLOB NULL,
+  position INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_product_images_product (product_id, position)
+);
+
 CREATE TABLE IF NOT EXISTS categories (
   id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(80) NOT NULL UNIQUE,

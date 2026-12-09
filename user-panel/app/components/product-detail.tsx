@@ -3,7 +3,8 @@ import { Product } from "../types";
 import Link from "next/link";
 import { useState } from "react";
 import ProductCard from "./product-card";
-import { addToCart } from "../lib/cart";
+import { useRouter } from "next/navigation";
+import { setDirectOrder } from "../lib/cart";
 export default function ProductDetail({
   product,
   relatedProducts,
@@ -12,11 +13,17 @@ export default function ProductDetail({
   relatedProducts: Product[];
 }) {
   const [qty, setQty] = useState(1);
-  const [added, setAdded] = useState(false);
+  const router = useRouter();
+  const gallery = product.images?.length
+    ? product.images
+    : product.image
+      ? [product.image]
+      : [];
+  const [active, setActive] = useState(0);
   const add = () => {
     if (product.stock === 0) return;
-    addToCart(product, qty);
-    setAdded(true);
+    setDirectOrder(product, qty);
+    router.push("/checkout?direct=1");
   };
   return (
     <main className="container detail">
@@ -24,11 +31,30 @@ export default function ProductDetail({
         ← Back to shop
       </Link>
       <div className="detail-grid">
-        <div className="detail-image">
-          {product.image ? (
-            <img src={product.image} alt={product.name} />
-          ) : (
-            <span>Image unavailable</span>
+        <div className="detail-gallery">
+          <div className="detail-image">
+            {gallery[active] ? (
+              <img key={gallery[active]} src={gallery[active]} alt={product.name} />
+            ) : (
+              <span>Image unavailable</span>
+            )}
+          </div>
+          {gallery.length > 1 && (
+            <div className="detail-thumbs" role="tablist" aria-label="Product images">
+              {gallery.map((src, index) => (
+                <button
+                  key={src}
+                  type="button"
+                  role="tab"
+                  aria-selected={index === active}
+                  aria-label={`Show image ${index + 1}`}
+                  className={index === active ? "active" : ""}
+                  onClick={() => setActive(index)}
+                >
+                  <img src={src} alt="" />
+                </button>
+              ))}
+            </div>
           )}
         </div>
         <div className="detail-copy">
@@ -83,14 +109,9 @@ export default function ProductDetail({
               onClick={add}
               disabled={product.stock === 0}
             >
-              {product.stock === 0 ? "Out of stock" : "Add to bag"}
+              {product.stock === 0 ? "Out of stock" : "Order now →"}
             </button>
           </div>
-          {added && (
-            <p className="cart-feedback" role="status" aria-live="polite">
-              {qty} {qty === 1 ? "item" : "items"} added to your bag.
-            </p>
-          )}
           <div className="details-list">
             <p>✓ Delivery charge shown at checkout</p>
             <p>✓ 30-day easy returns</p>

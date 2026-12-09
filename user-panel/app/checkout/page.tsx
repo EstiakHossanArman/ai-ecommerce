@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { CartItem } from "../types";
 import { ApiContractError, createOrder } from "../services/order-service";
-import { clearCart, readCart } from "../lib/cart";
+import { clearCart, clearDirectOrder, readCart, readDirectOrder } from "../lib/cart";
 export default function Checkout() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [sent, setSent] = useState(false);
@@ -14,7 +14,12 @@ export default function Checkout() {
   const [couponCode, setCouponCode] = useState("");
   const [discount, setDiscount] = useState(0);
   const [deliveryCharge, setDeliveryCharge] = useState(80);
-  useEffect(() => setCart(readCart()), []);
+  const [direct, setDirect] = useState(false);
+  useEffect(() => {
+    const isDirect = new URLSearchParams(window.location.search).has("direct");
+    setDirect(isDirect);
+    setCart(isDirect ? readDirectOrder() : readCart());
+  }, []);
   useEffect(() => {
     fetch("/api/store-settings")
       .then(async (response) => {
@@ -71,7 +76,8 @@ export default function Checkout() {
       setOrderId(order.id);
       setConfirmedTotal(Number(order.total ?? 0));
       setSent(true);
-      clearCart();
+      if (direct) clearDirectOrder();
+      else clearCart();
     } catch (submitError) {
       setError(
         submitError instanceof ApiContractError
@@ -176,12 +182,12 @@ export default function Checkout() {
               ? "Placing order..."
               : cart.length
                 ? "Place order"
-                : "Your bag is empty"}
+                : "Nothing to order"}
           </button>
         </form>
       </div>
       <aside className="order-summary">
-        <h2>Your bag</h2>
+        <h2>Order summary</h2>
         {cart.map((x) => (
           <div className="summary-item" key={x.id}>
             <span>
