@@ -8,6 +8,12 @@ import {
   getProducts,
   saveProduct,
 } from "./services/product.service";
+import { Plus, RefreshCw, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import PageHead from "../admin/components/page-head";
 import AdminShell from "../admin/components/admin-shell";
 import Pagination from "../admin/components/pagination";
 
@@ -85,72 +91,25 @@ export default function ProductsPage() {
   };
   return (
     <AdminShell>
-      <div className="adm-module">
-        <div className="adm-pagehead">
-          <div>
-            <h1>Products</h1>
-            <p className="adm-muted">Manage your store catalogue.</p>
-          </div>
-          <button className="adm-btn" onClick={() => setEditing({})}>
-            + Add product
-          </button>
+      <PageHead title="Products" description="Manage your store catalogue.">
+        <Button onClick={() => setEditing({})}><Plus /> Add product</Button>
+      </PageHead>
+      <div className="mb-4 flex gap-2">
+        <div className="relative max-w-sm flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input aria-label="Search products" placeholder="Search products" className="pl-9" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
-        <div className="adm-toolbar">
-          <input
-            aria-label="Search products"
-            placeholder="Search products"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <button className="adm-btn outline" onClick={load} disabled={loading}>
-            {loading ? "Refreshing..." : "Refresh"}
-          </button>
-        </div>
-        {notice && (
-          <p className="adm-success" role="status">
-            {notice}
-          </p>
-        )}
-        {error && (
-          <p className="adm-error" role="alert">
-            {error}
-          </p>
-        )}
-        {loading ? (
-          <div className="adm-panel adm-loading">Loading products...</div>
-        ) : (
-          <ProductTable rows={visibleProducts} onEdit={setEditing} onDelete={remove} />
-        )}
-        <Pagination
-          page={page}
-          pageCount={pageCount}
-          total={filtered.length}
-          onChange={setPage}
-        />
-        {editing && (
-          <>
-            <button
-              className="adm-drawer-backdrop"
-              type="button"
-              aria-label="Close product form"
-              onClick={() => setEditing(null)}
-            />
-            <aside
-              className="adm-drawer"
-              role="dialog"
-              aria-modal="true"
-              aria-label={`${editing.id ? "Edit" : "Add"} product`}
-            >
-              <ProductForm
-                value={editing}
-                categories={categories}
-                onCancel={() => setEditing(null)}
-                onSaved={save}
-              />
-            </aside>
-          </>
-        )}
+        <Button variant="outline" onClick={load} disabled={loading}><RefreshCw className={loading ? "animate-spin" : ""} /> {loading ? "Refreshing..." : "Refresh"}</Button>
       </div>
+      {notice && <p className="mb-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800" role="status">{notice}</p>}
+      {error && <p className="mb-4 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive" role="alert">{error}</p>}
+      {loading ? <Skeleton className="h-72 w-full rounded-xl" /> : <ProductTable rows={visibleProducts} onEdit={setEditing} onDelete={remove} />}
+      <Pagination page={page} pageCount={pageCount} total={filtered.length} onChange={setPage} />
+      <Sheet open={Boolean(editing)} onOpenChange={(o) => !o && setEditing(null)}>
+        <SheetContent className="w-full gap-0 sm:max-w-xl">
+          {editing && <ProductForm value={editing} categories={categories} onCancel={() => setEditing(null)} onSaved={save} />}
+        </SheetContent>
+      </Sheet>
     </AdminShell>
   );
 }

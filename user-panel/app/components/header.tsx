@@ -5,6 +5,7 @@ import { Heart, Menu, PackageSearch, Search, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "@/components/ui/sheet";
+import CartSheet from "./cart-sheet";
 import { cn } from "@/lib/utils";
 
 const categories = ["Tech", "Home", "Lifestyle"];
@@ -81,6 +82,7 @@ export default function Header() {
             <Link href="/shop"><Search /></Link>
           </Button>
           <Button asChild variant="ghost" size="icon" aria-label="Wishlist"><Link href="/wishlist"><Heart /></Link></Button>
+          <CartSheet />
           <Button asChild variant="ghost" size="icon" aria-label="Track order"><Link href="/track"><PackageSearch /></Link></Button>
           <Button asChild size="sm" className="rounded-full"><Link href="/account"><User /> Account</Link></Button>
         </div>

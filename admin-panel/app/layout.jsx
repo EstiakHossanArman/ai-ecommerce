@@ -1,4 +1,4 @@
-import "./globals.css";
+import "./tailwind.css";
 
 export const metadata = {
   title: "ShopMart Admin",

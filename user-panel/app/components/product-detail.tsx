@@ -1,16 +1,17 @@
 "use client";
 import { Product } from "../types";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Minus, Plus, RotateCcw, ShieldCheck, Star, Truck } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Minus, ShoppingBag, Plus, RotateCcw, ShieldCheck, Star, Truck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import ProductCard from "./product-card";
 import Reviews from "./reviews";
 import { useRouter } from "next/navigation";
-import { setDirectOrder } from "../lib/cart";
+import { addToCart, setDirectOrder } from "../lib/cart";
 export default function ProductDetail({
   product,
   relatedProducts,
@@ -28,6 +29,18 @@ export default function ProductDetail({
   const [active, setActive] = useState(0);
   const [choice, setChoice] = useState<Record<string, string>>({});
   const [optionError, setOptionError] = useState("");
+  const variantOf = () => {
+    const missing = product.options?.find((option) => !choice[option.name]);
+    if (missing) { setOptionError(`Please choose a ${missing.name.toLowerCase()}.`); return null; }
+    return (product.options ?? []).map((option) => `${option.name}: ${choice[option.name]}`).join(", ");
+  };
+  const cart = () => {
+    if (product.stock === 0) return;
+    const variant = variantOf();
+    if (variant === null) return;
+    addToCart(product, qty, variant);
+    toast.success("Added to cart");
+  };
   const add = () => {
     if (product.stock === 0) return;
     const missing = product.options?.find((option) => !choice[option.name]);
@@ -103,6 +116,7 @@ export default function ProductDetail({
               <Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label="Increase quantity" disabled={product.stock !== undefined && qty >= product.stock}
                 onClick={() => setQty((c) => Math.min(product.stock ?? Number.POSITIVE_INFINITY, c + 1))}><Plus /></Button>
             </div>
+            <Button size="lg" variant="outline" className="rounded-full" onClick={cart} disabled={product.stock === 0}><ShoppingBag /> Add to cart</Button>
             <Button size="lg" className="flex-1 rounded-full" onClick={add} disabled={product.stock === 0}>
               {product.stock === 0 ? "Out of stock" : <>Order now <ArrowRight /></>}
             </Button>

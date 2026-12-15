@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import { Product } from "../types";
-import { setDirectOrder } from "../lib/cart";
+import { addToCart, setDirectOrder } from "../lib/cart";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Heart, Star } from "lucide-react";
+import { ArrowRight, Heart, ShoppingBag, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 export default function ProductCard({ product, onWishlistChange }: { product: Product; onWishlistChange?: (saved: boolean) => void }) {
@@ -67,9 +68,13 @@ export default function ProductCard({ product, onWishlistChange }: { product: Pr
           <span className="text-lg font-bold">৳{product.price.toFixed(2)}</span>
           {product.comparePrice && <del className="text-sm text-muted-foreground">৳{product.comparePrice.toFixed(2)}</del>}
         </p>
-        <Button onClick={order} disabled={product.stock === 0} className="w-full rounded-full">
-          {product.stock === 0 ? "Out of stock" : <>Order now <ArrowRight /></>}
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={order} disabled={product.stock === 0} className="flex-1 rounded-full">
+            {product.stock === 0 ? "Out of stock" : <>Order now <ArrowRight /></>}
+          </Button>
+          <Button type="button" variant="outline" size="icon" className="rounded-full" aria-label="Add to cart" disabled={product.stock === 0 || Boolean(product.options?.length)} title={product.options?.length ? "Choose options on the product page" : "Add to cart"}
+            onClick={() => { addToCart(product, 1); toast.success("Added to cart"); }}><ShoppingBag /></Button>
+        </div>
       </div>
     </Card>
   );

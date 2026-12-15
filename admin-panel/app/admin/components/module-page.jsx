@@ -1,7 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Download, FileText, Pencil, Plus, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import AdminShell from "./admin-shell";
+import PageHead from "./page-head";
+import StatusBadge from "./status-badge";
 import Pagination from "./pagination";
 
 const config = {
@@ -225,6 +236,7 @@ export default function ModulePage({
       if (!response.ok)
         throw new Error(result.message || "Could not save changes.");
       setEditing(null);
+      toast.success("Changes saved.");
       await load();
     } catch (requestError) {
       setError(
@@ -237,176 +249,87 @@ export default function ModulePage({
     }
   };
 
+  const hasActions = settings?.editOnly || settings?.editable;
+  const heads = title === "Settings" ? ["Setting", "Value"] : columns;
+  const statusCol = { Orders: 3, Inventory: 2, Categories: 2, Coupons: 2, Customers: 2, Payments: 3 }[title];
   return (
     <AdminShell>
-      <div className="adm-module">
-        <div className="adm-pagehead">
-          <div>
-            <h1>{title}</h1>
-            <p className="adm-muted">{description}</p>
-          </div>
-          <div className="adm-page-actions">
-            {settings && !settings.editOnly && (
-              <button className="adm-btn" onClick={() => setEditing({})}>
-                + Add{" "}
-                {title === "Settings"
-                  ? "setting"
-                  : title.slice(0, -1).toLowerCase()}
-              </button>
+      <PageHead title={title} description={description}>
+        {settings && !settings.editOnly && <Button onClick={() => setEditing({})}><Plus /> Add {title === "Settings" ? "setting" : title.slice(0, -1).toLowerCase()}</Button>}
+        {title === "Orders" && <Button asChild variant="outline"><a href="/api/orders/export" download><Download /> Export CSV</a></Button>}
+        <Button variant="outline" onClick={load} disabled={loading}><RefreshCw className={loading ? "animate-spin" : ""} /> {loading ? "Loading..." : "Refresh"}</Button>
+      </PageHead>
+      {error && <p className="mb-4 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive" role="alert">{error}</p>}
+      <div className="rounded-xl border bg-background">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {heads.map((column) => <TableHead key={column}>{column}</TableHead>)}
+              {hasActions && <TableHead className="text-right">Actions</TableHead>}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              Array.from({ length: 4 }, (_, i) => <TableRow key={i}><TableCell colSpan={heads.length + 1}><Skeleton className="h-5 w-full" /></TableCell></TableRow>)
+            ) : tableRows.length ? (
+              tableRows.map((row, index) => (
+                <TableRow key={index}>
+                  {Array.isArray(row) ? row.map((cell, cellIndex) => (
+                    <TableCell key={cellIndex} className={cellIndex === 0 ? "font-medium" : ""}>
+                      {cellIndex === statusCol && cell ? <StatusBadge value={String(cell).split(" · ")[0].split(":").pop()} /> : String(cell ?? "")}
+                      {title === "Orders" && cellIndex === 3 && <span className="ml-2 text-xs text-muted-foreground">{String(cell).split(" · ")[1]}</span>}
+                    </TableCell>
+                  )) : <TableCell>{String(row)}</TableCell>}
+                  {hasActions && (
+                    <TableCell className="space-x-2 text-right">
+                      <Button variant="outline" size="sm" onClick={() => setEditing({ ...visibleItems[index], expires_at: visibleItems[index].expires_at ? new Date(visibleItems[index].expires_at).toISOString().slice(0, 16) : "" })}>
+                        <Pencil /> {title === "Inventory" ? "Edit stock" : "Edit"}
+                      </Button>
+                      {title === "Orders" && (
+                        <Button asChild variant="outline" size="sm"><a href={`/orders/${String(visibleItems[index].id).replace(/\D/g, "")}/invoice`} target="_blank" rel="noreferrer"><FileText /> Invoice</a></Button>
+                      )}
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))
+            ) : (
+              <TableRow><TableCell colSpan={heads.length + 1} className="py-12 text-center text-muted-foreground">{empty}</TableCell></TableRow>
             )}
-            {title === "Orders" && (
-              <a className="adm-btn outline" href="/api/orders/export" download>
-                Export CSV
-              </a>
-            )}
-            <button
-              className="adm-btn outline"
-              onClick={load}
-              disabled={loading}
-            >
-              {loading ? "Loading..." : "Refresh"}
-            </button>
-          </div>
-        </div>
-        {error && (
-          <p className="adm-error" role="alert">
-            {error}
-          </p>
-        )}
-        <section className="adm-table">
-          <table>
-            <thead>
-              <tr>
-                {(title === "Settings" ? ["Setting", "Value"] : columns).map(
-                  (column) => (
-                    <th key={column}>{column}</th>
-                  ),
-                )}
-                {(settings?.editOnly || settings?.editable) && <th>Actions</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td className="adm-loading" colSpan={columns.length + 1}>
-                    Loading...
-                  </td>
-                </tr>
-              ) : tableRows.length ? (
-                tableRows.map((row, index) => (
-                  <tr key={index}>
-                    {Array.isArray(row) ? (
-                      row.map((cell, cellIndex) => (
-                        <td key={cellIndex}>{String(cell ?? "")}</td>
-                      ))
-                    ) : (
-                      <td>{String(row)}</td>
-                    )}
-                    {(settings?.editOnly || settings?.editable) && (
-                      <td>
-                        <button
-                          className="adm-btn outline small"
-                          onClick={() =>
-                            setEditing({
-                              ...visibleItems[index],
-                              expires_at: visibleItems[index].expires_at
-                                ? new Date(visibleItems[index].expires_at)
-                                    .toISOString()
-                                    .slice(0, 16)
-                                : "",
-                            })
-                          }
-                        >
-                          {title === "Inventory" ? "Edit stock" : "Edit"}
-                        </button>
-                        {title === "Orders" && (
-                          <a
-                            className="adm-btn outline small"
-                            href={`/orders/${String(visibleItems[index].id).replace(/\D/g, "")}/invoice`}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            Invoice
-                          </a>
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td className="adm-empty" colSpan={columns.length || 1}>
-                    {empty}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </section>
-        <Pagination
-          page={page}
-          pageCount={pageCount}
-          total={items.length}
-          onChange={setPage}
-        />
-        {editing && settings && (
-          <>
-            <button
-              className="adm-drawer-backdrop"
-              type="button"
-              aria-label="Close form"
-              onClick={() => setEditing(null)}
-            />
-            <aside className="adm-drawer" role="dialog" aria-modal="true">
-              <form className="adm-panel adm-form" onSubmit={save}>
-                <h3>
-                  {editing.id ? "Edit" : "Add"}{" "}
-                  {title === "Settings"
-                    ? "settings"
-                    : title.slice(0, -1).toLowerCase()}
-                </h3>
-                {settings.fields.map((field) => (
-                  <label className="adm-field" key={field.name}>
-                    {field.label}
-                    {field.type === "select" ? (
-                      <select
-                        name={field.name}
-                        defaultValue={editing[field.name] ?? field.options[0]}
-                        required={field.required !== false}
-                      >
-                        {field.options.map((option) => (
-                          <option key={option} value={option}>
-                            {option}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <input
-                        name={field.name}
-                        type={field.type || "text"}
-                        defaultValue={editing[field.name] ?? ""}
-                        required={field.required !== false}
-                      />
-                    )}
-                  </label>
-                ))}
-                <div>
-                  <button className="adm-btn" disabled={saving}>
-                    {saving ? "Saving..." : "Save"}
-                  </button>{" "}
-                  <button
-                    className="adm-btn outline"
-                    type="button"
-                    onClick={() => setEditing(null)}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </aside>
-          </>
-        )}
+          </TableBody>
+        </Table>
       </div>
+      <Pagination page={page} pageCount={pageCount} total={items.length} onChange={setPage} />
+      <Sheet open={Boolean(editing && settings)} onOpenChange={(o) => !o && setEditing(null)}>
+        <SheetContent className="w-full sm:max-w-md">
+          {editing && settings && (
+            <form className="flex h-full flex-col" onSubmit={save}>
+              <SheetHeader>
+                <SheetTitle>{editing.id ? "Edit" : "Add"} {title === "Settings" ? "settings" : title.slice(0, -1).toLowerCase()}</SheetTitle>
+                <SheetDescription>Make your changes and save.</SheetDescription>
+              </SheetHeader>
+              <div className="flex-1 space-y-4 overflow-y-auto px-4">
+                {settings.fields.map((field) => (
+                  <div className="space-y-2" key={field.name}>
+                    <Label htmlFor={`f-${field.name}`}>{field.label}</Label>
+                    {field.type === "select" ? (
+                      <Select name={field.name} defaultValue={editing[field.name] ?? field.options[0]} required={field.required !== false}>
+                        <SelectTrigger id={`f-${field.name}`} className="w-full capitalize"><SelectValue /></SelectTrigger>
+                        <SelectContent>{field.options.map((option) => <SelectItem key={option} value={option} className="capitalize">{option.replaceAll("_", " ")}</SelectItem>)}</SelectContent>
+                      </Select>
+                    ) : (
+                      <Input id={`f-${field.name}`} name={field.name} type={field.type || "text"} defaultValue={editing[field.name] ?? ""} required={field.required !== false} />
+                    )}
+                  </div>
+                ))}
+              </div>
+              <SheetFooter className="flex-row border-t">
+                <Button disabled={saving}>{saving ? "Saving..." : "Save"}</Button>
+                <Button variant="outline" type="button" onClick={() => setEditing(null)}>Cancel</Button>
+              </SheetFooter>
+            </form>
+          )}
+        </SheetContent>
+      </Sheet>
     </AdminShell>
   );
 }
