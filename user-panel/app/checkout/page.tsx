@@ -10,7 +10,10 @@ export default function Checkout() {
   const [confirmedTotal, setConfirmedTotal] = useState(0);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<"cod" | "sandbox">("cod");
+  const [paymentMethod, setPaymentMethod] = useState<"cod" | "bkash" | "nagad" | "sandbox">("cod");
+  const [settings, setSettings] = useState({ outside: 130, bkash: "", nagad: "" });
+  const [city, setCity] = useState("");
+  const [profile, setProfile] = useState<Record<string, string> | null>(null);
   const [couponCode, setCouponCode] = useState("");
   const [discount, setDiscount] = useState(0);
   const [deliveryCharge, setDeliveryCharge] = useState(80);
@@ -29,11 +32,24 @@ export default function Checkout() {
             result.message || "Could not load delivery settings.",
           );
         setDeliveryCharge(Number(result.data.delivery_charge));
+        setSettings({ outside: Number(result.data.delivery_charge_outside), bkash: result.data.bkash_number, nagad: result.data.nagad_number });
       })
       .catch((requestError) => setError(requestError.message));
   }, []);
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then(async (response) => {
+        if (!response.ok) return;
+        const result = await response.json();
+        setProfile(result.data);
+        if (result.data.city) setCity(result.data.city);
+      })
+      .catch(() => undefined);
+  }, []);
+  const insideDhaka = /dhaka|ঢাকা/i.test(city);
+  const charge = city.trim() ? (insideDhaka ? deliveryCharge : settings.outside) : deliveryCharge;
   const subtotal = cart.reduce((n, x) => n + x.price * x.quantity, 0);
-  const total = Math.max(0, subtotal - discount) + deliveryCharge;
+  const total = Math.max(0, subtotal - discount) + charge;
   async function applyCoupon() {
     setError("");
     try {
@@ -65,12 +81,16 @@ export default function Checkout() {
         customer: {
           name: String(data.name),
           email: String(data.email),
+          phone: String(data.phone),
           address: String(data.address),
           city: String(data.city),
           postcode: String(data.postcode),
         },
         items: cart,
         paymentMethod,
+        paymentRef: String(data.paymentRef ?? ""),
+        note: String(data.note ?? ""),
+        saveProfile: data.saveProfile === "on",
         couponCode: couponCode || undefined,
       });
       setOrderId(order.id);
@@ -121,7 +141,7 @@ export default function Checkout() {
           )}
           <label>
             Full name
-            <input name="name" required placeholder="Alex Morgan" />
+            <input name="name" required autoComplete="name" defaultValue={profile?.name ?? ""} key={`n${profile?.name}`} placeholder="Your full name" />
           </label>
           <label>
             Email address
@@ -129,35 +149,77 @@ export default function Checkout() {
               type="email"
               name="email"
               required
-              placeholder="alex@example.com"
+              autoComplete="email"
+              defaultValue={profile?.email ?? ""}
+              key={`e${profile?.email}`}
+              placeholder="you@example.com"
+            />
+          </label>
+          <label>
+            Mobile number
+            <input
+              type="tel"
+              name="phone"
+              required
+              inputMode="tel"
+              autoComplete="tel"
+              pattern="(\+?88)?01[3-9][0-9]{8}"
+              title="Enter a Bangladeshi mobile number, e.g. 01712345678"
+              defaultValue={profile?.phone ?? ""}
+              key={`p${profile?.phone}`}
+              placeholder="01XXXXXXXXX"
             />
           </label>
           <label>
             Shipping address
-            <input name="address" required placeholder="123 Main Street" />
+            <input name="address" required autoComplete="street-address" defaultValue={profile?.address ?? ""} key={`a${profile?.address}`} placeholder="House, road, area" />
           </label>
           <div className="form-row">
             <label>
               City
-              <input name="city" required placeholder="Dhaka" />
+              <input name="city" required value={city} onChange={(e) => setCity(e.target.value)} placeholder="Dhaka" list="cities" />
+              <datalist id="cities">{["Dhaka","Chattogram","Sylhet","Rajshahi","Khulna","Barishal","Rangpur","Mymensingh","Gazipur","Narayanganj","Cumilla"].map((c) => <option key={c} value={c} />)}</datalist>
             </label>
             <label>
               Postcode
-              <input name="postcode" required placeholder="1207" />
+              <input name="postcode" required inputMode="numeric" defaultValue={profile?.postcode ?? ""} key={`z${profile?.postcode}`} placeholder="1207" />
             </label>
           </div>
+          <fieldset className="pay-methods">
+            <legend>Payment method</legend>
+            {([
+              ["cod", "Cash on delivery", "Pay when you receive the order"],
+              ["bkash", "bKash", "Send money, then enter the transaction ID"],
+              ["nagad", "Nagad", "Send money, then enter the transaction ID"],
+              ["sandbox", "Test payment", "Sandbox only — no real money"],
+            ] as const).map(([value, title, hint]) => (
+              <label key={value} className={paymentMethod === value ? "pay-option active" : "pay-option"}>
+                <input type="radio" name="pay" value={value} checked={paymentMethod === value} onChange={() => setPaymentMethod(value)} />
+                <span><b>{title}</b><small>{hint}</small></span>
+              </label>
+            ))}
+          </fieldset>
+          {(paymentMethod === "bkash" || paymentMethod === "nagad") && (
+            <div className="pay-instructions">
+              <p>
+                Send <b>৳{total.toFixed(2)}</b> to the {paymentMethod === "bkash" ? "bKash" : "Nagad"} number{" "}
+                <b>{(paymentMethod === "bkash" ? settings.bkash : settings.nagad) || "(not set yet — contact the store)"}</b> using “Send Money”, then paste the transaction ID below. We confirm your payment before shipping.
+              </p>
+              <label>
+                Transaction ID
+                <input name="paymentRef" required minLength={6} maxLength={40} placeholder="e.g. 9BK3A7XQ2L" />
+              </label>
+            </div>
+          )}
           <label>
-            Payment method
-            <select
-              value={paymentMethod}
-              onChange={(event) =>
-                setPaymentMethod(event.target.value as "cod" | "sandbox")
-              }
-            >
-              <option value="cod">Cash on delivery</option>
-              <option value="sandbox">Sandbox payment (test only)</option>
-            </select>
+            Order note (optional)
+            <input name="note" maxLength={500} placeholder="Delivery instructions, preferred time…" />
           </label>
+          {profile && (
+            <label className="check-row">
+              <input type="checkbox" name="saveProfile" defaultChecked /> Save these details for next time
+            </label>
+          )}
           <div className="coupon-entry">
             <label>
               Coupon code
@@ -191,7 +253,7 @@ export default function Checkout() {
         {cart.map((x) => (
           <div className="summary-item" key={x.id}>
             <span>
-              {x.name} × {x.quantity}
+              {x.name}{x.variant ? ` (${x.variant})` : ""} × {x.quantity}
             </span>
             <b>৳{(x.price * x.quantity).toFixed(2)}</b>
           </div>
@@ -207,8 +269,8 @@ export default function Checkout() {
           </div>
         )}
         <div className="summary-item">
-          <span>Delivery</span>
-          <b>৳{deliveryCharge.toFixed(2)}</b>
+          <span>Delivery {city.trim() ? (insideDhaka ? "(Dhaka)" : "(outside Dhaka)") : ""}</span>
+          <b>৳{charge.toFixed(2)}</b>
         </div>
         <div className="summary-total">
           <span>Total</span>

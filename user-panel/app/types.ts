@@ -10,6 +10,7 @@ export type Product = {
   reviews: number;
   image: string;
   images?: string[];
+  options?: Array<{ name: string; values: string[] }>;
   stock?: number;
   badge?: string;
   featured?: boolean;
@@ -22,9 +23,13 @@ export type CheckoutPayload = {
     address: string;
     city: string;
     postcode: string;
+    phone: string;
   };
   items: Array<Product & { quantity: number }>;
-  paymentMethod: "cod" | "sandbox";
+  paymentMethod: "cod" | "bkash" | "nagad" | "sandbox";
+  paymentRef?: string;
+  note?: string;
+  saveProfile?: boolean;
   couponCode?: string;
 };
 
@@ -35,4 +40,4 @@ export type Order = {
   paymentStatus?: string;
   paymentMethod?: string;
 };
-export type CartItem = Product & { quantity: number };
+export type CartItem = Product & { quantity: number; variant?: string };

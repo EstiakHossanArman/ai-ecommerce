@@ -1,5 +1,6 @@
 import type { RowDataPacket } from "mysql2";
 import { getDb } from "../lib/db";
+import { ensureSchema } from "../lib/migrate";
 import { products as demoProducts } from "../lib/products";
 import type { Product } from "../types";
 
@@ -16,7 +17,18 @@ interface ProductRow extends RowDataPacket {
   reviews: number | null;
   image: string | null;
   badge: string | null;
+  options: string | null;
   is_featured: number | boolean;
+}
+
+function parseOptions(raw: string | null): Product["options"] {
+  if (!raw) return undefined;
+  try {
+    const list = JSON.parse(raw) as Array<{ name: string; values: string[] }>;
+    return list.filter((o) => o.name && o.values?.length);
+  } catch {
+    return undefined;
+  }
 }
 
 function mapProduct(row: ProductRow): Product {
@@ -36,16 +48,18 @@ function mapProduct(row: ProductRow): Product {
     image: row.image ?? "",
     badge: row.badge ?? undefined,
     featured: Boolean(row.is_featured),
+    options: parseOptions(row.options),
   };
 }
 
 export async function getProducts(): Promise<Product[]> {
   const db = await getDb();
   if (!db) return demoProducts;
+  await ensureSchema(db);
 
   const [rows] = await db.execute<ProductRow[]>(
     `SELECT id, name, slug, category, description, price,
-            compare_price, stock, rating, reviews, image, badge, is_featured
+            compare_price, stock, rating, reviews, image, badge, options, is_featured
      FROM products
      WHERE is_active = TRUE
      ORDER BY id`,
@@ -56,10 +70,11 @@ export async function getProducts(): Promise<Product[]> {
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   const db = await getDb();
   if (!db) return demoProducts.find((product) => product.slug === slug) ?? null;
+  await ensureSchema(db);
 
   const [rows] = await db.execute<ProductRow[]>(
     `SELECT id, name, slug, category, description, price,
-            compare_price, stock, rating, reviews, image, badge, is_featured
+            compare_price, stock, rating, reviews, image, badge, options, is_featured
      FROM products
      WHERE slug = ? AND is_active = TRUE
      LIMIT 1`,

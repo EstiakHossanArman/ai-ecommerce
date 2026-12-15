@@ -10,11 +10,12 @@
     "format": "prettier --write app lib package.json next.config.mjs"
   },
   "dependencies": {
-    "next": "latest",
-    "react": "latest",
-    "react-dom": "latest",
     "lucide-react": "latest",
-    "mysql2": "latest"
+    "mysql2": "latest",
+    "next": "latest",
+    "nodemailer": "^10.6.5",
+    "react": "latest",
+    "react-dom": "latest"
   },
   "devDependencies": {
     "prettier": "latest"

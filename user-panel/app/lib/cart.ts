@@ -38,9 +38,9 @@ export function updateCartQuantity(id: number, quantity: number) {
 }
 
 const DIRECT_KEY = "nextmerce-direct-order";
-export function setDirectOrder(product: Product, quantity = 1) {
+export function setDirectOrder(product: Product, quantity = 1, variant = "") {
   const maximum = product.stock ?? Number.POSITIVE_INFINITY;
-  const item: CartItem = { ...product, quantity: Math.max(1, Math.min(maximum, quantity)) };
+  const item: CartItem = { ...product, variant, quantity: Math.max(1, Math.min(maximum, quantity)) };
   sessionStorage.setItem(DIRECT_KEY, JSON.stringify(item));
 }
 export function readDirectOrder(): CartItem[] {

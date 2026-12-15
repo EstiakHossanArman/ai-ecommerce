@@ -58,6 +58,7 @@ export default function Header() {
           <Link href="/shop" aria-label="Search">
             ⌕
           </Link>
+          <Link href="/track">Track order</Link>
           <Link href="/account" aria-label="Account">
             Account
           </Link>

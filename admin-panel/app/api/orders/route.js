@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb } from "../../../lib/db";
+import { ensureSchema } from "../../../lib/migrate";
+import { esc, sendMail } from "../../../lib/mailer";
 
 const allowedStatuses = new Set([
   "pending",
@@ -7,9 +9,13 @@ const allowedStatuses = new Set([
   "shipped",
   "delivered",
   "cancelled",
+  "return_requested",
+  "returned",
+  "refunded",
 ]);
+const paymentStatuses = new Set(["pending", "paid", "failed", "refund_required", "refunded"]);
 
-export async function GET() {
+export async function GET(request) {
   const db = getDb();
   if (!db) {
     return NextResponse.json(
@@ -17,9 +23,17 @@ export async function GET() {
       { status: 503 },
     );
   }
+  await ensureSchema(db);
+  const wanted = Number(new URL(request.url).searchParams.get("id"));
+  if (Number.isInteger(wanted) && wanted > 0) {
+    const [[order]] = await db.query("SELECT * FROM orders WHERE id = ?", [wanted]);
+    if (!order) return NextResponse.json({ message: "Order not found." }, { status: 404 });
+    const [items] = await db.query("SELECT product_name, quantity, unit_price, variant FROM order_items WHERE order_id = ?", [wanted]);
+    return NextResponse.json({ data: { ...order, items } });
+  }
   const [rows] = await db.query(
     `SELECT id, CONCAT('#NM-', LPAD(id, 4, '0')) AS orderNumber,
-            customer_name AS customer, email, address, city, postcode,
+            customer_name AS customer, email, phone, address, city, postcode, payment_ref, note,
             created_at AS date, subtotal, delivery_charge, discount_amount,
             total, payment_method, payment_status, tracking_code, status
      FROM orders ORDER BY created_at DESC LIMIT 200`,
@@ -40,11 +54,13 @@ export async function PATCH(request) {
   const id = Number(rawId);
   const status = String(body.status ?? "").toLowerCase();
   const trackingCode = String(body.tracking_code ?? "").trim();
+  const paymentStatus = body.payment_status ? String(body.payment_status).toLowerCase() : null;
   if (
     !Number.isInteger(id) ||
     id < 1 ||
     !allowedStatuses.has(status) ||
-    trackingCode.length > 100
+    trackingCode.length > 100 ||
+    (paymentStatus && !paymentStatuses.has(paymentStatus))
   ) {
     return NextResponse.json(
       { message: "A valid order id, status, and tracking code are required." },
@@ -59,11 +75,13 @@ export async function PATCH(request) {
     );
   }
 
+  await ensureSchema(db);
+  let notify = null;
   const connection = await db.getConnection();
   try {
     await connection.beginTransaction();
     const [orders] = await connection.execute(
-      "SELECT id, status, payment_method FROM orders WHERE id = ? FOR UPDATE",
+      "SELECT id, status, payment_method, payment_status, email, customer_name FROM orders WHERE id = ? FOR UPDATE",
       [id],
     );
     if (!orders.length) {
@@ -82,7 +100,7 @@ export async function PATCH(request) {
         { status: 409 },
       );
     }
-    if (status === "cancelled" && previousStatus !== "cancelled") {
+    if ((status === "cancelled" || status === "returned" || status === "refunded") && !("cancelled returned refunded".includes(previousStatus))) {
       const [items] = await connection.execute(
         "SELECT product_id, quantity FROM order_items WHERE order_id = ?",
         [id],
@@ -98,6 +116,14 @@ export async function PATCH(request) {
       "UPDATE orders SET status = ?, tracking_code = ? WHERE id = ?",
       [status, trackingCode || null, id],
     );
+    if (paymentStatus) {
+      await connection.execute("UPDATE orders SET payment_status = ? WHERE id = ?", [paymentStatus, id]);
+      await connection.execute("UPDATE payments SET status = ? WHERE order_id = ?", [paymentStatus, id]);
+    }
+    if (status === "refunded") {
+      await connection.execute("UPDATE orders SET payment_status = 'refunded' WHERE id = ?", [id]);
+      await connection.execute("UPDATE payments SET status = 'refunded' WHERE order_id = ?", [id]);
+    }
     if (status === "cancelled") {
       await connection.execute(
         "UPDATE payments SET status = 'cancelled' WHERE order_id = ? AND status = 'pending'",
@@ -122,6 +148,11 @@ export async function PATCH(request) {
       );
     }
     await connection.commit();
+    if (previousStatus !== status) notify = { email: orders[0].email, name: orders[0].customer_name };
+    if (notify) {
+      const ref = `#NM-${String(id).padStart(4, "0")}`;
+      void sendMail(notify.email, `Your order ${ref} is now ${status.replace("_", " ")}`, `<p>Hi ${esc(notify.name)}, the status of order <b>${ref}</b> changed to <b>${esc(status.replace("_", " "))}</b>.${trackingCode ? ` Courier tracking code: <b>${esc(trackingCode)}</b>.` : ""}</p>`);
+    }
     return NextResponse.json({
       data: {
         id: `#NM-${String(id).padStart(4, "0")}`,

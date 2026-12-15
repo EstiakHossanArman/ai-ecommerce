@@ -12,7 +12,14 @@ const config = {
         name: "status",
         label: "Order status",
         type: "select",
-        options: ["pending", "processing", "shipped", "delivered", "cancelled"],
+        options: ["pending", "processing", "shipped", "delivered", "cancelled", "return_requested", "returned", "refunded"],
+      },
+      {
+        name: "payment_status",
+        label: "Payment status",
+        type: "select",
+        options: ["pending", "paid", "failed", "refund_required", "refunded"],
+        required: false,
       },
       { name: "tracking_code", label: "Tracking code", required: false },
     ],
@@ -66,7 +73,10 @@ const config = {
     endpoint: "settings",
     fields: [
       { name: "store_name", label: "Store name" },
-      { name: "delivery_charge", label: "Delivery charge", type: "number" },
+      { name: "delivery_charge", label: "Delivery charge — inside Dhaka", type: "number" },
+      { name: "delivery_charge_outside", label: "Delivery charge — outside Dhaka", type: "number" },
+      { name: "bkash_number", label: "bKash number (for customers to pay)", required: false },
+      { name: "nagad_number", label: "Nagad number (for customers to pay)", required: false },
     ],
   },
 };
@@ -156,9 +166,9 @@ export default function ModulePage({
     if (title === "Orders")
       return visibleItems.map((item) => [
         item.id,
-        item.customer,
-        item.total,
-        item.status,
+        `${item.customer}${item.phone ? ` · ${item.phone}` : ""}`,
+        `৳${Number(item.total).toFixed(2)}`,
+        `${item.status.replace("_", " ")} · ${item.payment_method}${item.payment_ref ? ` (${item.payment_ref})` : ""}: ${item.payment_status}`,
       ]);
     if (title === "Payments")
       return visibleItems.map((item) => [
@@ -192,6 +202,7 @@ export default function ModulePage({
               id: editing.id,
               status: data.status,
               tracking_code: data.tracking_code,
+              payment_status: data.payment_status,
             }
           : title === "Customers"
             ? { id: editing.id, status: data.status }
@@ -242,6 +253,11 @@ export default function ModulePage({
                   ? "setting"
                   : title.slice(0, -1).toLowerCase()}
               </button>
+            )}
+            {title === "Orders" && (
+              <a className="adm-btn outline" href="/api/orders/export" download>
+                Export CSV
+              </a>
             )}
             <button
               className="adm-btn outline"
@@ -303,6 +319,16 @@ export default function ModulePage({
                         >
                           {title === "Inventory" ? "Edit stock" : "Edit"}
                         </button>
+                        {title === "Orders" && (
+                          <a
+                            className="adm-btn outline small"
+                            href={`/orders/${String(visibleItems[index].id).replace(/\D/g, "")}/invoice`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Invoice
+                          </a>
+                        )}
                       </td>
                     )}
                   </tr>

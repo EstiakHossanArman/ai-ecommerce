@@ -3,6 +3,7 @@ import { Product } from "../types";
 import Link from "next/link";
 import { useState } from "react";
 import ProductCard from "./product-card";
+import Reviews from "./reviews";
 import { useRouter } from "next/navigation";
 import { setDirectOrder } from "../lib/cart";
 export default function ProductDetail({
@@ -20,9 +21,17 @@ export default function ProductDetail({
       ? [product.image]
       : [];
   const [active, setActive] = useState(0);
+  const [choice, setChoice] = useState<Record<string, string>>({});
+  const [optionError, setOptionError] = useState("");
   const add = () => {
     if (product.stock === 0) return;
-    setDirectOrder(product, qty);
+    const missing = product.options?.find((option) => !choice[option.name]);
+    if (missing) {
+      setOptionError(`Please choose a ${missing.name.toLowerCase()}.`);
+      return;
+    }
+    const variant = (product.options ?? []).map((option) => `${option.name}: ${choice[option.name]}`).join(", ");
+    setDirectOrder(product, qty, variant);
     router.push("/checkout?direct=1");
   };
   return (
@@ -77,6 +86,36 @@ export default function ProductDetail({
                 : "Currently out of stock"}
             </p>
           )}
+          {product.options?.map((option) => (
+            <div className="option-group" key={option.name} role="radiogroup" aria-label={option.name}>
+              <p>
+                {option.name}
+                {choice[option.name] && <b>: {choice[option.name]}</b>}
+              </p>
+              <div className="option-values">
+                {option.values.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={choice[option.name] === value}
+                    className={choice[option.name] === value ? "active" : ""}
+                    onClick={() => {
+                      setChoice((current) => ({ ...current, [option.name]: value }));
+                      setOptionError("");
+                    }}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          {optionError && (
+            <p className="form-error" role="alert">
+              {optionError}
+            </p>
+          )}
           <div className="purchase">
             <div className="quantity">
               <button
@@ -119,6 +158,7 @@ export default function ProductDetail({
           </div>
         </div>
       </div>
+      <Reviews productId={product.id} />
       <section className="related-products">
         <div className="section-heading">
           <div>

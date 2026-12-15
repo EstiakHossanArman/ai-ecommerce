@@ -18,8 +18,9 @@ export default function Footer() {
         </div>
         <div>
           <h4>Help</h4>
-          
-          <Link href="/shop">Browse collection</Link>
+          <Link href="/track">Track my order</Link>
+          <Link href="/account">My account</Link>
+          <Link href="/forgot-password">Reset password</Link>
         </div>
       </div>
       <div className="container footer-bottom">

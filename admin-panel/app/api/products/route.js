@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb } from "../../../lib/db";
 import { loadImages, syncImages } from "../../../lib/product-images";
+import { ensureSchema } from "../../../lib/migrate";
 
 function validateProduct(body) {
   const name = String(body.name || "").trim();
@@ -34,6 +35,12 @@ function validateProduct(body) {
     description: String(body.description || "").trim(),
     image: String(body.image || "").trim(),
     badge: String(body.badge || "").trim(),
+    options: JSON.stringify(
+      (Array.isArray(body.options) ? body.options : [])
+        .map((o) => ({ name: String(o?.name || "").trim().slice(0, 40), values: (Array.isArray(o?.values) ? o.values : []).map((v) => String(v).trim().slice(0, 40)).filter(Boolean).slice(0, 20) }))
+        .filter((o) => o.name && o.values.length)
+        .slice(0, 4),
+    ),
     featured:
       body.featured === true ||
       body.featured === "true" ||
@@ -57,9 +64,10 @@ export async function GET() {
       { status: 503 },
     );
   }
+  await ensureSchema(db);
   const [rows] = await db.query(
     `SELECT id, name, slug, category, description, price, compare_price AS comparePrice,
-            stock, image, badge,
+            stock, image, badge, options,
             is_featured AS featured, is_active AS isActive, created_at
      FROM products WHERE is_active = TRUE ORDER BY created_at DESC`,
   );
@@ -71,6 +79,7 @@ export async function GET() {
 export async function POST(request) {
   const body = await request.json();
   const product = validateProduct(body);
+  if (product) { const db0 = getDb(); if (db0) await ensureSchema(db0); }
   if (!product) {
     return NextResponse.json(
       { message: "Enter a valid product name, category, price, and stock." },
@@ -105,8 +114,8 @@ export async function POST(request) {
 
   const [result] = await db.execute(
     `INSERT INTO products
-     (name, slug, category, description, price, compare_price, stock, image, badge, is_featured, is_active)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE)`,
+     (name, slug, category, description, price, compare_price, stock, image, badge, options, is_featured, is_active)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE)`,
     [
       product.name,
       slug,
@@ -117,6 +126,7 @@ export async function POST(request) {
       product.stock,
       product.image || null,
       product.badge || null,
+      product.options,
       product.featured,
     ],
   );
@@ -178,7 +188,7 @@ export async function PATCH(request) {
   const [result] = await db.execute(
     `UPDATE products
      SET name = ?, category = ?, description = ?, price = ?, compare_price = ?, stock = ?, image = ?,
-         badge = ?, is_featured = ?
+         badge = ?, options = ?, is_featured = ?
      WHERE id = ?`,
     [
       product.name,
@@ -189,6 +199,7 @@ export async function PATCH(request) {
       product.stock,
       product.image || null,
       product.badge || null,
+      product.options,
       product.featured,
       id,
     ],

@@ -14,9 +14,15 @@ export async function GET() {
     );
   }
   const [rows] = await db.execute<RowDataPacket[]>(
-    "SELECT setting_value FROM settings WHERE setting_key = 'delivery_charge' LIMIT 1",
+    "SELECT setting_key, setting_value FROM settings WHERE setting_key IN ('delivery_charge','delivery_charge_outside','bkash_number','nagad_number')",
   );
+  const get = (key: string) => rows.find((row) => row.setting_key === key)?.setting_value;
   return NextResponse.json({
-    data: { delivery_charge: Number(rows[0]?.setting_value ?? 80) },
+    data: {
+      delivery_charge: Number(get("delivery_charge") ?? 80),
+      delivery_charge_outside: Number(get("delivery_charge_outside") ?? 130),
+      bkash_number: String(get("bkash_number") ?? ""),
+      nagad_number: String(get("nagad_number") ?? ""),
+    },
   });
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-type Customer = { name: string; email: string };
+type Customer = { name: string; email: string; phone?: string; address?: string; city?: string; postcode?: string };
 type Order = {
   id: number;
   status: string;
@@ -24,6 +24,7 @@ export default function AccountPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     async function loadAccount() {
@@ -59,6 +60,24 @@ export default function AccountPage() {
     loadAccount();
   }, []);
 
+  async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setNotice("");
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    const response = await fetch("/api/auth/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    const result = await response.json();
+    if (!response.ok) return setError(result.message || "Could not save.");
+    setCustomer((current) => (current ? { ...current, ...result.data } : current));
+    setNotice("Delivery details saved.");
+  }
+  async function requestReturn(id: number) {
+    if (!window.confirm("Request a return for this order?")) return;
+    const response = await fetch("/api/orders/return", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: id }) });
+    const result = await response.json();
+    if (!response.ok) return setError(result.message || "Could not request a return.");
+    setOrders((current) => current.map((o) => (o.id === id ? { ...o, status: "return_requested" } : o)));
+  }
   async function signOut() {
     const response = await fetch("/api/auth/logout", { method: "POST" });
     if (!response.ok) {
@@ -114,6 +133,17 @@ export default function AccountPage() {
       >
         Sign out
       </button>
+      {notice && <p className="form-ok" role="status">{notice}</p>}
+      <form className="profile-form" onSubmit={saveProfile}>
+        <h2>Delivery details</h2>
+        <div className="profile-grid">
+          <label>Mobile<input name="phone" type="tel" defaultValue={customer.phone ?? ""} placeholder="01XXXXXXXXX" /></label>
+          <label>City<input name="city" defaultValue={customer.city ?? ""} placeholder="Dhaka" /></label>
+          <label className="wide">Address<input name="address" defaultValue={customer.address ?? ""} placeholder="House, road, area" /></label>
+          <label>Postcode<input name="postcode" defaultValue={customer.postcode ?? ""} /></label>
+        </div>
+        <button className="button">Save details</button>
+      </form>
       <section className="account-orders">
         <h2>Your orders</h2>
         {orders.length ? (
@@ -136,6 +166,12 @@ export default function AccountPage() {
                 <strong>৳{Number(order.total).toFixed(2)}</strong>
               </div>
               {order.tracking_code && <p>Tracking: {order.tracking_code}</p>}
+              <div className="order-actions">
+                <Link className="text-link" href="/track">Track ↗</Link>
+                {order.status === "delivered" && (
+                  <button type="button" className="text-link" onClick={() => requestReturn(order.id)}>Request return</button>
+                )}
+              </div>
             </article>
           ))
         ) : (

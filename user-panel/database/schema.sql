@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS products (
   reviews INT NOT NULL DEFAULT 0,
   image VARCHAR(500),
   badge VARCHAR(80),
+  options TEXT NULL,
   is_featured BOOLEAN NOT NULL DEFAULT FALSE,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -31,6 +32,19 @@ CREATE TABLE IF NOT EXISTS product_images (
   INDEX idx_product_images_product (product_id, position)
 );
 
+CREATE TABLE IF NOT EXISTS product_reviews (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  product_id INT NOT NULL,
+  customer_id INT NULL,
+  author VARCHAR(160) NOT NULL,
+  rating TINYINT NOT NULL,
+  comment VARCHAR(1000) NOT NULL,
+  is_visible BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_reviews_product (product_id, is_visible),
+  UNIQUE KEY uq_review (product_id, customer_id)
+);
+
 CREATE TABLE IF NOT EXISTS categories (
   id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(80) NOT NULL UNIQUE,
@@ -43,6 +57,12 @@ CREATE TABLE IF NOT EXISTS customers (
   name VARCHAR(160) NOT NULL,
   email VARCHAR(180) NOT NULL UNIQUE,
   password_hash VARCHAR(180) NOT NULL,
+  phone VARCHAR(30) NULL,
+  address VARCHAR(255) NULL,
+  city VARCHAR(100) NULL,
+  postcode VARCHAR(30) NULL,
+  reset_token_hash VARCHAR(100) NULL,
+  reset_expires DATETIME NULL,
   status VARCHAR(30) NOT NULL DEFAULT 'Active',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -61,6 +81,7 @@ CREATE TABLE IF NOT EXISTS orders (
   customer_id INT NULL,
   customer_name VARCHAR(160) NOT NULL,
   email VARCHAR(180) NOT NULL,
+  phone VARCHAR(30) NULL,
   address VARCHAR(255) NOT NULL,
   city VARCHAR(100) NOT NULL,
   postcode VARCHAR(30) NOT NULL,
@@ -71,6 +92,8 @@ CREATE TABLE IF NOT EXISTS orders (
   total DECIMAL(10, 2) NOT NULL,
   payment_method VARCHAR(30) NOT NULL DEFAULT 'cod',
   payment_status VARCHAR(30) NOT NULL DEFAULT 'pending',
+  payment_ref VARCHAR(100) NULL,
+  note VARCHAR(500) NULL,
   tracking_code VARCHAR(100) NULL,
   status VARCHAR(30) NOT NULL DEFAULT 'pending',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -87,6 +110,7 @@ CREATE TABLE IF NOT EXISTS order_items (
   product_name VARCHAR(180) NOT NULL,
   quantity INT NOT NULL,
   unit_price DECIMAL(10, 2) NOT NULL,
+  variant VARCHAR(200) NULL,
   FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
 );
 
@@ -125,7 +149,10 @@ CREATE TABLE IF NOT EXISTS newsletter_subscribers (
 INSERT IGNORE INTO settings (setting_key, setting_value) VALUES
   ('store_name', 'NextMerce'),
   ('currency', 'BDT'),
-  ('delivery_charge', '80');
+  ('delivery_charge', '80'),
+  ('delivery_charge_outside', '130'),
+  ('bkash_number', ''),
+  ('nagad_number', '');
 
 INSERT IGNORE INTO categories (name) VALUES
   ('Tech'),

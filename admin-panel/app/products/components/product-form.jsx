@@ -12,6 +12,7 @@ const initial = {
   description: "",
   image: "",
   images: [],
+  optionsText: "",
   badge: "",
   featured: false,
 };
@@ -46,7 +47,16 @@ export default function ProductForm({ value, categories, onCancel, onSaved }) {
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
-  useEffect(() => setForm(value ? { ...value } : initial), [value]);
+  useEffect(() => {
+    if (!value) return setForm(initial);
+    let optionsText = "";
+    try {
+      optionsText = JSON.parse(value.options || "[]")
+        .map((o) => o.name + ": " + o.values.join(", "))
+        .join("\n");
+    } catch {}
+    setForm({ ...value, optionsText });
+  }, [value]);
   if (!value)
     return (
       <div className="adm-panel">
@@ -91,6 +101,13 @@ export default function ProductForm({ value, categories, onCancel, onSaved }) {
     try {
       await onSaved({
         ...form,
+        options: (form.optionsText || "")
+          .split("\n")
+          .map((line) => {
+            const [name, ...rest] = line.split(":");
+            return { name: (name || "").trim(), values: rest.join(":").split(",").map((v) => v.trim()).filter(Boolean) };
+          })
+          .filter((o) => o.name && o.values.length),
         images: images.map(({ id, dataUrl, url }) => (id ? { id } : dataUrl ? { dataUrl } : { url })),
         price: Number(form.price),
         stock: Number(form.stock),
@@ -157,6 +174,16 @@ export default function ProductForm({ value, categories, onCancel, onSaved }) {
           </ul>
         )}
       </div>
+      <label className="adm-field">
+        Options (optional, one per line)
+        <textarea
+          value={form.optionsText || ""}
+          onChange={(e) => update("optionsText", e.target.value)}
+          rows="3"
+          placeholder={"Size: S, M, L, XL\nColor: Black, White"}
+        />
+        <small className="adm-muted">Customers pick one value per line, e.g. Size and Color.</small>
+      </label>
       <label className="adm-field">
         Badge
         <input

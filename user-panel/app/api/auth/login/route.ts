@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "../../../lib/db";
+import { clientIp, isLimited } from "../../../lib/rate-limit";
 import { verifyPassword } from "../../../lib/password";
 import {
   createSessionToken,
@@ -13,6 +14,12 @@ export async function POST(request: Request) {
     .trim()
     .toLowerCase();
   const password = String(body.password ?? "");
+  if (isLimited(`login:${clientIp(request)}:${email}`)) {
+    return NextResponse.json(
+      { message: "Too many failed attempts. Please wait 15 minutes and try again." },
+      { status: 429 },
+    );
+  }
   if (!email || !password) {
     return NextResponse.json(
       { message: "Email and password are required." },

@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { getDb } from "../../../lib/db";
+import { ensureSchema } from "../../../lib/migrate";
 
 const defaults = {
   store_name: "ShopMart",
   currency: "BDT",
   delivery_charge: 80,
+  delivery_charge_outside: 130,
+  bkash_number: "",
+  nagad_number: "",
 };
 
 export async function GET() {
@@ -14,6 +18,7 @@ export async function GET() {
       { message: "Store settings require a configured database." },
       { status: 503 },
     );
+  await ensureSchema(db);
   const [rows] = await db.query(
     "SELECT setting_key, setting_value FROM settings",
   );
@@ -32,11 +37,16 @@ export async function PUT(request) {
       .trim()
       .toUpperCase(),
     delivery_charge: Number(body.delivery_charge ?? defaults.delivery_charge),
+    delivery_charge_outside: Number(body.delivery_charge_outside ?? defaults.delivery_charge_outside),
+    bkash_number: String(body.bkash_number ?? "").trim().slice(0, 30),
+    nagad_number: String(body.nagad_number ?? "").trim().slice(0, 30),
   };
   if (
     !data.store_name ||
     !Number.isFinite(data.delivery_charge) ||
-    data.delivery_charge < 0
+    data.delivery_charge < 0 ||
+    !Number.isFinite(data.delivery_charge_outside) ||
+    data.delivery_charge_outside < 0
   )
     return NextResponse.json(
       { message: "Store name and a valid delivery charge are required." },

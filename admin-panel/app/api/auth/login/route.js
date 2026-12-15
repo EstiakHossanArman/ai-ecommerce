@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "../../../../lib/db";
+import { clientIp, isLimited } from "../../../../lib/rate-limit";
 import {
   createAdminSession,
   isSessionConfigured,
@@ -12,6 +13,11 @@ export async function POST(request) {
     .trim()
     .toLowerCase();
   const password = String(body.password || "");
+  if (isLimited(`admin-login:${clientIp(request)}:${email}`))
+    return NextResponse.json(
+      { message: "Too many failed attempts. Please wait 15 minutes." },
+      { status: 429 },
+    );
   if (!email || !password)
     return NextResponse.json(
       { message: "Email and password are required." },

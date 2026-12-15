@@ -60,6 +60,7 @@ export default function LoginPage() {
             {error}
           </p>
         )}
+        <p className="auth-foot"><Link href="/forgot-password">Forgot your password?</Link></p>
         <button className="button" type="submit" disabled={submitting}>
           {submitting ? "Signing in..." : "Sign in"}
         </button>
