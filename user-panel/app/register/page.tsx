@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { AuthCard, Notice } from "../components/auth-card";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -38,40 +42,14 @@ export default function RegisterPage() {
     }
   }
   return (
-    <main className="container auth-page">
-      <p className="eyebrow">JOIN NEXTMERCE</p>
-      <h1>Create account</h1>
-      <form className="auth-form" onSubmit={submit}>
-        <label>
-          Full name
-          <input name="name" required autoComplete="name" />
-        </label>
-        <label>
-          Email address
-          <input name="email" type="email" required autoComplete="email" />
-        </label>
-        <label>
-          Password
-          <input
-            name="password"
-            type="password"
-            required
-            minLength={8}
-            autoComplete="new-password"
-          />
-        </label>
-        {error && (
-          <p role="alert" className="form-error">
-            {error}
-          </p>
-        )}
-        <button className="button" type="submit" disabled={submitting}>
-          {submitting ? "Creating account..." : "Create account"}
-        </button>
+    <AuthCard eyebrow="JOIN NEXTMERCE" title="Create account" description="It only takes a minute." footer={<>Already have an account? <Link className="font-medium text-foreground underline underline-offset-4" href="/login">Sign in</Link></>}>
+      <form className="space-y-4" onSubmit={submit}>
+        <div className="space-y-2"><Label htmlFor="name">Full name</Label><Input id="name" name="name" required autoComplete="name" /></div>
+        <div className="space-y-2"><Label htmlFor="email">Email address</Label><Input id="email" name="email" type="email" required autoComplete="email" /></div>
+        <div className="space-y-2"><Label htmlFor="password">Password</Label><Input id="password" name="password" type="password" required minLength={8} autoComplete="new-password" /></div>
+        {error && <Notice>{error}</Notice>}
+        <Button className="w-full" type="submit" disabled={submitting}>{submitting ? "Creating account..." : "Create account"}</Button>
       </form>
-      <p className="auth-foot">
-        Already have an account? <Link href="/login">Sign in</Link>
-      </p>
-    </main>
+    </AuthCard>
   );
 }

@@ -1,5 +1,9 @@
 "use client";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { AuthCard, Notice } from "../components/auth-card";
 import { useState } from "react";
 
 export default function ForgotPassword() {
@@ -14,16 +18,12 @@ export default function ForgotPassword() {
     setBusy(false);
   }
   return (
-    <main className="container auth-page">
-      <form className="auth-form" onSubmit={submit}>
-        <p className="eyebrow">ACCOUNT</p>
-        <h1>Forgot password?</h1>
-        <p className="muted-text">Enter your email and we&apos;ll send you a reset link.</p>
-        {message && <p role="status" className="form-ok">{message}</p>}
-        <label>Email address<input name="email" type="email" required autoComplete="email" /></label>
-        <button className="button" disabled={busy}>{busy ? "Sending..." : "Send reset link"}</button>
-        <p className="auth-foot"><Link href="/login">Back to sign in</Link></p>
+    <AuthCard eyebrow="ACCOUNT" title="Forgot password?" description="Enter your email and we'll send you a reset link." footer={<Link className="font-medium text-foreground underline underline-offset-4" href="/login">Back to sign in</Link>}>
+      <form className="space-y-4" onSubmit={submit}>
+        {message && <Notice ok>{message}</Notice>}
+        <div className="space-y-2"><Label htmlFor="email">Email address</Label><Input id="email" name="email" type="email" required autoComplete="email" /></div>
+        <Button className="w-full" disabled={busy}>{busy ? "Sending..." : "Send reset link"}</Button>
       </form>
-    </main>
+    </AuthCard>
   );
 }

@@ -1,8 +1,22 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
 
 type Review = { id: number; author: string; rating: number; comment: string; created_at: string };
+
+function Stars({ value }: { value: number }) {
+  return (
+    <div className="flex" aria-label={`${value} out of 5`}>
+      {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={cn("size-4", n <= value ? "fill-amber-400 text-amber-400" : "text-muted-foreground/30")} />)}
+    </div>
+  );
+}
 
 export default function Reviews({ productId }: { productId: number }) {
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -15,9 +29,7 @@ export default function Reviews({ productId }: { productId: number }) {
     const response = await fetch(`/api/reviews?productId=${productId}`, { cache: "no-store" });
     setReviews(((await response.json()).data as Review[]) ?? []);
   }, [productId]);
-  useEffect(() => {
-    load();
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -37,46 +49,42 @@ export default function Reviews({ productId }: { productId: number }) {
     load();
   }
   return (
-    <section className="reviews" aria-labelledby="reviews-title">
-      <h2 id="reviews-title">Customer reviews</h2>
-      <div className="reviews-grid">
-        <div className="review-list">
-          {reviews.length === 0 && <p className="muted-text">No reviews yet — be the first to share your thoughts.</p>}
+    <section className="mt-16" aria-labelledby="reviews-title">
+      <h2 id="reviews-title" className="font-serif text-3xl">Customer reviews</h2>
+      <div className="mt-6 grid gap-8 md:grid-cols-[1.4fr_1fr]">
+        <div className="space-y-4">
+          {reviews.length === 0 && <p className="text-muted-foreground">No reviews yet — be the first to share your thoughts.</p>}
           {reviews.map((review) => (
-            <article key={review.id} className="review">
-              <div className="review-stars" aria-label={`${review.rating} out of 5`}>
-                {"★".repeat(review.rating)}
-                <span>{"★".repeat(5 - review.rating)}</span>
-              </div>
-              <p>{review.comment}</p>
-              <small>
-                {review.author} · {new Date(review.created_at).toLocaleDateString()}
-              </small>
-            </article>
+            <Card key={review.id} className="shadow-none">
+              <CardContent className="flex gap-4">
+                <Avatar><AvatarFallback>{review.author.slice(0, 1).toUpperCase()}</AvatarFallback></Avatar>
+                <div className="space-y-1">
+                  <Stars value={review.rating} />
+                  <p className="text-sm">{review.comment}</p>
+                  <small className="text-muted-foreground">{review.author} · {new Date(review.created_at).toLocaleDateString()}</small>
+                </div>
+              </CardContent>
+            </Card>
           ))}
         </div>
-        <form className="review-form" onSubmit={submit}>
-          <h3>Write a review</h3>
-          <div className="star-picker" role="radiogroup" aria-label="Rating">
-            {[1, 2, 3, 4, 5].map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={rating === value}
-                aria-label={`${value} star${value > 1 ? "s" : ""}`}
-                className={value <= rating ? "on" : ""}
-                onClick={() => setRating(value)}
-              >
-                ★
-              </button>
-            ))}
-          </div>
-          <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={4} maxLength={1000} placeholder="What did you like or dislike?" required />
-          {message && <p role="status" className={needsLogin ? "form-error" : "form-ok"}>{message}</p>}
-          {needsLogin && <Link href="/login" className="text-link">Sign in ↗</Link>}
-          <button className="button" disabled={busy}>{busy ? "Posting..." : "Post review"}</button>
-        </form>
+        <Card className="h-fit">
+          <CardHeader><CardTitle>Write a review</CardTitle></CardHeader>
+          <CardContent>
+            <form className="space-y-4" onSubmit={submit}>
+              <div className="flex gap-1" role="radiogroup" aria-label="Rating">
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <button key={value} type="button" role="radio" aria-checked={rating === value} aria-label={`${value} star${value > 1 ? "s" : ""}`} onClick={() => setRating(value)}>
+                    <Star className={cn("size-7 transition-colors", value <= rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/30")} />
+                  </button>
+                ))}
+              </div>
+              <Textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={4} maxLength={1000} placeholder="What did you like or dislike?" required />
+              {message && <p role="status" className={cn("text-sm", needsLogin ? "text-destructive" : "text-green-700")}>{message}</p>}
+              {needsLogin && <Link href="/login" className="text-sm font-medium underline underline-offset-4">Sign in</Link>}
+              <Button className="w-full" disabled={busy}>{busy ? "Posting..." : "Post review"}</Button>
+            </form>
+          </CardContent>
+        </Card>
       </div>
     </section>
   );

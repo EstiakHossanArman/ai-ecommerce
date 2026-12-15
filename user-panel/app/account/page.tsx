@@ -2,6 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Customer = { name: string; email: string; phone?: string; address?: string; city?: string; postcode?: string };
 type Order = {
@@ -88,96 +95,93 @@ export default function AccountPage() {
     setOrders([]);
   }
 
+  const wrap = "mx-auto w-[min(900px,calc(100%-32px))] py-10";
   if (loading) {
     return (
-      <main className="container account-page">
-        <p>Loading your account...</p>
+      <main className={wrap}>
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="mt-6 h-64 w-full" />
       </main>
     );
   }
 
   if (!customer) {
     return (
-      <main className="container account-page">
-        <p className="eyebrow">YOUR SPACE</p>
-        <h1>My account</h1>
-        <p className="account-intro">
-          Sign in to view your orders and delivery updates. Guest checkout is
-          also available.
-        </p>
-        <div className="account-actions">
-          <Link className="button" href="/login">
-            Sign in
-          </Link>
-          <Link className="button outline-button" href="/register">
-            Create account
-          </Link>
-        </div>
+      <main className={wrap}>
+        <Card className="mx-auto max-w-md text-center shadow-lg">
+          <CardHeader>
+            <p className="text-xs font-semibold tracking-[0.2em] text-[#c86542]">YOUR SPACE</p>
+            <CardTitle className="font-serif text-3xl">My account</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <p className="text-muted-foreground">Sign in to view your orders and delivery updates. Guest checkout is also available.</p>
+            <div className="flex justify-center gap-3">
+              <Button asChild className="rounded-full"><Link href="/login">Sign in</Link></Button>
+              <Button asChild variant="outline" className="rounded-full"><Link href="/register">Create account</Link></Button>
+            </div>
+          </CardContent>
+        </Card>
       </main>
     );
   }
 
   return (
-    <main className="container account-page">
-      <p className="eyebrow">YOUR SPACE</p>
-      <h1>Welcome, {customer.name}</h1>
-      <p className="account-intro">{customer.email}</p>
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-      <button
-        className="button outline-button account-signout"
-        onClick={signOut}
-      >
-        Sign out
-      </button>
-      {notice && <p className="form-ok" role="status">{notice}</p>}
-      <form className="profile-form" onSubmit={saveProfile}>
-        <h2>Delivery details</h2>
-        <div className="profile-grid">
-          <label>Mobile<input name="phone" type="tel" defaultValue={customer.phone ?? ""} placeholder="01XXXXXXXXX" /></label>
-          <label>City<input name="city" defaultValue={customer.city ?? ""} placeholder="Dhaka" /></label>
-          <label className="wide">Address<input name="address" defaultValue={customer.address ?? ""} placeholder="House, road, area" /></label>
-          <label>Postcode<input name="postcode" defaultValue={customer.postcode ?? ""} /></label>
+    <main className={wrap}>
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold tracking-[0.2em] text-[#c86542]">YOUR SPACE</p>
+          <h1 className="mt-1 font-serif text-4xl">Welcome, {customer.name}</h1>
+          <p className="text-muted-foreground">{customer.email}</p>
         </div>
-        <button className="button">Save details</button>
-      </form>
-      <section className="account-orders">
-        <h2>Your orders</h2>
+        <Button variant="outline" className="rounded-full" onClick={signOut}>Sign out</Button>
+      </div>
+      {error && <p className="mb-4 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive" role="alert">{error}</p>}
+      {notice && <p className="mb-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800" role="status">{notice}</p>}
+      <Card>
+        <CardHeader><CardTitle>Delivery details</CardTitle></CardHeader>
+        <CardContent>
+          <form onSubmit={saveProfile} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2"><Label htmlFor="phone">Mobile</Label><Input id="phone" name="phone" type="tel" defaultValue={customer.phone ?? ""} placeholder="01XXXXXXXXX" /></div>
+              <div className="space-y-2"><Label htmlFor="city">City</Label><Input id="city" name="city" defaultValue={customer.city ?? ""} placeholder="Dhaka" /></div>
+              <div className="space-y-2 sm:col-span-2"><Label htmlFor="address">Address</Label><Input id="address" name="address" defaultValue={customer.address ?? ""} placeholder="House, road, area" /></div>
+              <div className="space-y-2"><Label htmlFor="postcode">Postcode</Label><Input id="postcode" name="postcode" defaultValue={customer.postcode ?? ""} /></div>
+            </div>
+            <Button>Save details</Button>
+          </form>
+        </CardContent>
+      </Card>
+      <section className="mt-10">
+        <h2 className="mb-4 font-serif text-2xl">Your orders</h2>
         {orders.length ? (
-          orders.map((order) => (
-            <article className="account-order" key={order.id}>
-              <div>
-                <strong>Order #NM-{String(order.id).padStart(4, "0")}</strong>
-                <span>{new Date(order.created_at).toLocaleDateString()}</span>
-              </div>
-              <p>
-                {order.items
-                  .map((item) => `${item.product_name} × ${item.quantity}`)
-                  .join(", ")}
-              </p>
-              <div>
-                <span>
-                  {order.status} · {order.payment_method} (
-                  {order.payment_status})
-                </span>
-                <strong>৳{Number(order.total).toFixed(2)}</strong>
-              </div>
-              {order.tracking_code && <p>Tracking: {order.tracking_code}</p>}
-              <div className="order-actions">
-                <Link className="text-link" href="/track">Track ↗</Link>
-                {order.status === "delivered" && (
-                  <button type="button" className="text-link" onClick={() => requestReturn(order.id)}>Request return</button>
-                )}
-              </div>
-            </article>
-          ))
+          <div className="space-y-4">
+            {orders.map((order) => (
+              <Card key={order.id} className="shadow-none">
+                <CardContent className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong>Order #NM-{String(order.id).padStart(4, "0")}</strong>
+                    <span className="text-sm text-muted-foreground">{new Date(order.created_at).toLocaleDateString()}</span>
+                  </div>
+                  <p className="text-sm text-muted-foreground">{order.items.map((item) => `${item.product_name} × ${item.quantity}`).join(", ")}</p>
+                  <Separator />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="secondary" className="capitalize">{order.status.replace("_", " ")}</Badge>
+                      <span className="text-sm text-muted-foreground">{order.payment_method} ({order.payment_status})</span>
+                    </div>
+                    <strong>৳{Number(order.total).toFixed(2)}</strong>
+                  </div>
+                  {order.tracking_code && <p className="text-sm">Tracking: <b>{order.tracking_code}</b></p>}
+                  <div className="flex gap-2">
+                    <Button asChild variant="outline" size="sm"><Link href="/track">Track</Link></Button>
+                    {order.status === "delivered" && <Button type="button" variant="outline" size="sm" onClick={() => requestReturn(order.id)}>Request return</Button>}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         ) : (
-          <p className="account-intro">
-            No orders yet. <Link href="/shop">Start shopping</Link>
-          </p>
+          <p className="text-muted-foreground">No orders yet. <Link className="font-medium text-foreground underline underline-offset-4" href="/shop">Start shopping</Link></p>
         )}
       </section>
     </main>

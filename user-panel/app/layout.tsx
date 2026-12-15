@@ -1,29 +1,25 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import "./globals.css";
-import "./user-prototype.css";
-import "./polish.css";
+import "./tailwind.css";
 import Header from "./components/header";
 import Footer from "./components/footer";
+import { Toaster } from "@/components/ui/sonner";
 
 export const metadata: Metadata = {
-  title: "ShopMart | User Panel",
-  description: "ShopMart ecommerce customer experience",
+  title: "NextMerce",
+  description: "NextMerce ecommerce customer experience",
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>
-        <Suspense fallback={<header className="header" aria-hidden="true" />}>
+      <body className="flex min-h-screen flex-col">
+        <Suspense fallback={<header className="h-16 border-b" aria-hidden="true" />}>
           <Header />
         </Suspense>
-        <div className="site-content">{children}</div>
+        <div className="flex-1">{children}</div>
         <Footer />
+        <Toaster richColors position="top-center" />
       </body>
     </html>
   );

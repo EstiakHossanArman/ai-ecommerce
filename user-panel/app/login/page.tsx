@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { AuthCard, Notice } from "../components/auth-card";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -37,37 +41,16 @@ export default function LoginPage() {
     }
   }
   return (
-    <main className="container auth-page">
-      <p className="eyebrow">WELCOME BACK</p>
-      <h1>Sign in</h1>
-      <form className="auth-form" onSubmit={submit}>
-        <label>
-          Email address
-          <input name="email" type="email" required autoComplete="email" />
-        </label>
-        <label>
-          Password
-          <input
-            name="password"
-            type="password"
-            required
-            minLength={8}
-            autoComplete="current-password"
-          />
-        </label>
-        {error && (
-          <p role="alert" className="form-error">
-            {error}
-          </p>
-        )}
-        <p className="auth-foot"><Link href="/forgot-password">Forgot your password?</Link></p>
-        <button className="button" type="submit" disabled={submitting}>
-          {submitting ? "Signing in..." : "Sign in"}
-        </button>
+    <AuthCard eyebrow="WELCOME BACK" title="Sign in" description="Access your orders, wishlist and details." footer={<>New here? <Link className="font-medium text-foreground underline underline-offset-4" href="/register">Create an account</Link></>}>
+      <form className="space-y-4" onSubmit={submit}>
+        <div className="space-y-2"><Label htmlFor="email">Email address</Label><Input id="email" name="email" type="email" required autoComplete="email" /></div>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between"><Label htmlFor="password">Password</Label><Link href="/forgot-password" className="text-xs text-muted-foreground hover:text-foreground">Forgot password?</Link></div>
+          <Input id="password" name="password" type="password" required minLength={8} autoComplete="current-password" />
+        </div>
+        {error && <Notice>{error}</Notice>}
+        <Button className="w-full" type="submit" disabled={submitting}>{submitting ? "Signing in..." : "Sign in"}</Button>
       </form>
-      <p className="auth-foot">
-        New here? <Link href="/register">Create an account</Link>
-      </p>
-    </main>
+    </AuthCard>
   );
 }

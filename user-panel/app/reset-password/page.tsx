@@ -1,5 +1,9 @@
 "use client";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { AuthCard, Notice } from "../components/auth-card";
 import { useState } from "react";
 
 export default function ResetPassword() {
@@ -17,21 +21,19 @@ export default function ResetPassword() {
     setBusy(false);
   }
   return (
-    <main className="container auth-page">
-      <form className="auth-form" onSubmit={submit}>
-        <p className="eyebrow">ACCOUNT</p>
-        <h1>Choose a new password</h1>
-        {state && <p role="status" className={state.ok ? "form-ok" : "form-error"}>{state.message}</p>}
+    <AuthCard eyebrow="ACCOUNT" title="Choose a new password">
+      <form className="space-y-4" onSubmit={submit}>
+        {state && <Notice ok={state.ok}>{state.message}</Notice>}
         {state?.ok ? (
-          <Link className="button" href="/login">Sign in</Link>
+          <Button asChild className="w-full"><Link href="/login">Sign in</Link></Button>
         ) : (
           <>
-            <label>New password<input name="password" type="password" minLength={8} required autoComplete="new-password" /></label>
-            <label>Confirm password<input name="confirm" type="password" minLength={8} required autoComplete="new-password" /></label>
-            <button className="button" disabled={busy}>{busy ? "Saving..." : "Update password"}</button>
+            <div className="space-y-2"><Label htmlFor="password">New password</Label><Input id="password" name="password" type="password" minLength={8} required autoComplete="new-password" /></div>
+            <div className="space-y-2"><Label htmlFor="confirm">Confirm password</Label><Input id="confirm" name="confirm" type="password" minLength={8} required autoComplete="new-password" /></div>
+            <Button className="w-full" disabled={busy}>{busy ? "Saving..." : "Update password"}</Button>
           </>
         )}
       </form>
-    </main>
+    </AuthCard>
   );
 }
