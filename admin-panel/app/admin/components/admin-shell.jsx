@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Bell, Boxes, ChevronRight, CreditCard, LayoutDashboard, LogOut, Menu, Package, PanelLeft, Settings, ShoppingCart, Tag, TicketPercent, UserRound } from "lucide-react";
+import { Activity, BarChart3, Bell, Boxes, MessageSquare, ChevronRight, CreditCard, LayoutDashboard, LogOut, Menu, Package, PanelLeft, Settings, ShoppingCart, Tag, TicketPercent, UserRound } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -22,7 +22,9 @@ const navigation = [
   ["Coupons", "/coupons", TicketPercent],
   ["Payments", "/payments", CreditCard],
   ["Reports", "/reports", BarChart3],
+  ["Reviews", "/reviews", MessageSquare],
   ["Notifications", "/notifications", Bell],
+  ["Activity", "/activity", Activity],
   ["Settings", "/settings", Settings],
 ];
 

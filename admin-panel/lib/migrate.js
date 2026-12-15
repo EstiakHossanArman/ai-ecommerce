@@ -30,6 +30,14 @@ export function ensureSchema(db) {
       author VARCHAR(160) NOT NULL, rating TINYINT NOT NULL, comment VARCHAR(1000) NOT NULL,
       is_visible BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       INDEX idx_reviews_product (product_id, is_visible), UNIQUE KEY uq_review (product_id, customer_id))`);
+    await db.query(`CREATE TABLE IF NOT EXISTS admin_notifications (
+      id INT AUTO_INCREMENT PRIMARY KEY, ref_key VARCHAR(120) NOT NULL, type VARCHAR(20) NOT NULL,
+      title VARCHAR(200) NOT NULL, body VARCHAR(300) NOT NULL DEFAULT '', href VARCHAR(100) NOT NULL DEFAULT '/',
+      is_read BOOLEAN NOT NULL DEFAULT FALSE, resolved BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY uq_notification (ref_key), INDEX idx_notif_created (created_at))`);
+    await db.query(`CREATE TABLE IF NOT EXISTS admin_activity (
+      id INT AUTO_INCREMENT PRIMARY KEY, action VARCHAR(60) NOT NULL, detail VARCHAR(300) NOT NULL DEFAULT '',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX idx_activity_created (created_at))`);
     await db.query(`INSERT IGNORE INTO settings (setting_key, setting_value) VALUES
       ('delivery_charge_outside', '130'), ('bkash_number', ''), ('nagad_number', '')`);
   })().catch((error) => { done = null; throw error; });

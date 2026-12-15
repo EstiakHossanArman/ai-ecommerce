@@ -37,7 +37,7 @@ export default function CartSheet() {
                 return (
                   <li key={`${item.id}-${variant}`} className="flex gap-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={item.image} alt="" className="size-20 rounded-lg border object-cover" />
+                    <img src={item.image} alt="" loading="lazy" decoding="async" className="size-20 rounded-lg border object-cover" />
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <Link href={`/products/${item.slug}`} className="line-clamp-1 text-sm font-medium">{item.name}</Link>
                       {variant && <span className="text-xs text-muted-foreground">{variant}</span>}

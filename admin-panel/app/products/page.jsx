@@ -26,6 +26,7 @@ export default function ProductsPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState([]);
   const pageSize = 8;
   const load = async () => {
     setLoading(true);
@@ -77,6 +78,17 @@ export default function ProductsPage() {
       throw requestError;
     }
   };
+  const select = (ids, on) => setSelected((current) => (on ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))));
+  const removeSelected = async () => {
+    if (!window.confirm(`Delete ${selected.length} selected products?`)) return;
+    let failed = 0;
+    for (const id of selected) {
+      try { await deleteProduct(id); } catch { failed += 1; }
+    }
+    setProducts((current) => current.filter((item) => !selected.includes(item.id)));
+    setSelected([]);
+    failed ? setError(`${failed} products could not be deleted.`) : setNotice("Selected products deleted.");
+  };
   const remove = async (product) => {
     if (!window.confirm(`Delete ${product.name}?`)) return;
     try {
@@ -103,7 +115,14 @@ export default function ProductsPage() {
       </div>
       {notice && <p className="mb-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800" role="status">{notice}</p>}
       {error && <p className="mb-4 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive" role="alert">{error}</p>}
-      {loading ? <Skeleton className="h-72 w-full rounded-xl" /> : <ProductTable rows={visibleProducts} onEdit={setEditing} onDelete={remove} />}
+      {selected.length > 0 && (
+        <div className="mb-3 flex items-center gap-3 rounded-xl border bg-background p-3">
+          <span className="text-sm font-medium">{selected.length} selected</span>
+          <Button variant="outline" className="text-destructive hover:text-destructive" onClick={removeSelected}>Delete selected</Button>
+          <Button variant="ghost" onClick={() => setSelected([])}>Clear</Button>
+        </div>
+      )}
+      {loading ? <Skeleton className="h-72 w-full rounded-xl" /> : <ProductTable rows={visibleProducts} onEdit={setEditing} onDelete={remove} selected={selected} onSelect={select} />}
       <Pagination page={page} pageCount={pageCount} total={filtered.length} onChange={setPage} />
       <Sheet open={Boolean(editing)} onOpenChange={(o) => !o && setEditing(null)}>
         <SheetContent className="w-full gap-0 sm:max-w-xl">

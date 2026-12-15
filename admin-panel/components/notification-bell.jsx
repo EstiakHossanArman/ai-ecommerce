@@ -22,7 +22,7 @@ function ago(value) {
 }
 
 export default function NotificationBell() {
-  const { items, read, unread, prefs, setPref, markRead, markAllRead } = useNotifications();
+  const { items, unread, prefs, setPref, markRead, markAllRead } = useNotifications();
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -51,9 +51,9 @@ export default function NotificationBell() {
                 <p className="p-8 text-center text-sm text-muted-foreground">You&apos;re all caught up.</p>
               ) : (
                 <ul className="divide-y">
-                  {items.map((n) => {
+                  {items.slice(0, 30).map((n) => {
                     const Icon = icons[n.type] ?? Bell;
-                    const isRead = read.includes(n.id);
+                    const isRead = n.read || n.resolved;
                     return (
                       <li key={n.id}>
                         <Link href={n.href} onClick={() => markRead(n.id)} className={cn("flex gap-3 px-4 py-3 hover:bg-accent", !isRead && "bg-accent/40")}>

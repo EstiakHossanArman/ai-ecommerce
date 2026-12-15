@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Download, FileText, Pencil, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -106,6 +107,9 @@ export default function ModulePage({
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState([]);
+  const [bulkStatus, setBulkStatus] = useState("processing");
+  const [bulkBusy, setBulkBusy] = useState(false);
   const pageSize = title === "Settings" || title === "Reports" ? 0 : 8;
 
   const load = async () => {
@@ -138,6 +142,19 @@ export default function ModulePage({
     setPage(1);
   }, [title, items.length]);
 
+  const bulk = title === "Orders";
+  const applyBulk = async () => {
+    setBulkBusy(true);
+    let failed = 0;
+    for (const id of selected) {
+      const response = await fetch("/api/orders", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, status: bulkStatus }) });
+      if (!response.ok) failed += 1;
+    }
+    setBulkBusy(false);
+    setSelected([]);
+    failed ? toast.error(`${failed} of ${selected.length} orders could not be updated.`) : toast.success(`${selected.length} orders marked ${bulkStatus.replace("_", " ")}.`);
+    await load();
+  };
   const pageCount = pageSize ? Math.max(1, Math.ceil(items.length / pageSize)) : 1;
   const visibleItems = pageSize
     ? items.slice((page - 1) * pageSize, page * pageSize)
@@ -260,10 +277,22 @@ export default function ModulePage({
         <Button variant="outline" onClick={load} disabled={loading}><RefreshCw className={loading ? "animate-spin" : ""} /> {loading ? "Loading..." : "Refresh"}</Button>
       </PageHead>
       {error && <p className="mb-4 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive" role="alert">{error}</p>}
+      {bulk && selected.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border bg-background p-3">
+          <span className="text-sm font-medium">{selected.length} selected</span>
+          <Select value={bulkStatus} onValueChange={setBulkStatus}>
+            <SelectTrigger className="w-44 capitalize"><SelectValue /></SelectTrigger>
+            <SelectContent>{config.Orders.fields[0].options.map((o) => <SelectItem key={o} value={o} className="capitalize">{o.replaceAll("_", " ")}</SelectItem>)}</SelectContent>
+          </Select>
+          <Button onClick={applyBulk} disabled={bulkBusy}>{bulkBusy ? "Updating..." : "Update status"}</Button>
+          <Button variant="ghost" onClick={() => setSelected([])}>Clear</Button>
+        </div>
+      )}
       <div className="rounded-xl border bg-background">
         <Table>
           <TableHeader>
             <TableRow>
+              {bulk && <TableHead className="w-10"><Checkbox aria-label="Select all on this page" checked={visibleItems.length > 0 && visibleItems.every((o) => selected.includes(o.id))} onCheckedChange={(v) => setSelected(v ? [...new Set([...selected, ...visibleItems.map((o) => o.id)])] : selected.filter((id) => !visibleItems.some((o) => o.id === id)))} /></TableHead>}
               {heads.map((column) => <TableHead key={column}>{column}</TableHead>)}
               {hasActions && <TableHead className="text-right">Actions</TableHead>}
             </TableRow>
@@ -273,7 +302,8 @@ export default function ModulePage({
               Array.from({ length: 4 }, (_, i) => <TableRow key={i}><TableCell colSpan={heads.length + 1}><Skeleton className="h-5 w-full" /></TableCell></TableRow>)
             ) : tableRows.length ? (
               tableRows.map((row, index) => (
-                <TableRow key={index}>
+                <TableRow key={index} data-state={bulk && selected.includes(visibleItems[index]?.id) ? "selected" : undefined}>
+                  {bulk && <TableCell><Checkbox aria-label="Select order" checked={selected.includes(visibleItems[index]?.id)} onCheckedChange={(v) => setSelected(v ? [...selected, visibleItems[index].id] : selected.filter((id) => id !== visibleItems[index].id))} /></TableCell>}
                   {Array.isArray(row) ? row.map((cell, cellIndex) => (
                     <TableCell key={cellIndex} className={cellIndex === 0 ? "font-medium" : ""}>
                       {cellIndex === statusCol && cell ? <StatusBadge value={String(cell).split(" · ")[0].split(":").pop()} /> : String(cell ?? "")}

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getDb } from "../../../lib/db";
 import { loadImages, syncImages } from "../../../lib/product-images";
 import { ensureSchema } from "../../../lib/migrate";
+import { logActivity } from "../../../lib/activity";
 
 function validateProduct(body) {
   const name = String(body.name || "").trim();
@@ -132,6 +133,7 @@ export async function POST(request) {
   );
   const images = await syncImages(db, result.insertId, body.images);
   product.image = images[0]?.src || product.image;
+  await logActivity(db, "product.create", product.name);
   return NextResponse.json(
     {
       data: {
@@ -206,6 +208,7 @@ export async function PATCH(request) {
   );
   const images = await syncImages(db, id, body.images);
   product.image = images[0]?.src || "";
+  await logActivity(db, "product.update", `${product.name} (#${id})`);
   return NextResponse.json({
     data: {
       id,
@@ -242,5 +245,6 @@ export async function DELETE(request) {
       { status: 404 },
     );
   }
+  await logActivity(db, "product.delete", `Product #${id}`);
   return NextResponse.json({ deleted: true, source: "mysql" });
 }

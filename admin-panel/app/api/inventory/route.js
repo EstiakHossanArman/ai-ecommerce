@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "../../../lib/db";
+import { logActivity } from "../../../lib/activity";
 
 export async function GET() {
   const db = getDb();
@@ -40,6 +41,7 @@ export async function PATCH(request) {
     Number(stock),
     id,
   ]);
+  await logActivity(db, "inventory.update", `Product #${id} stock → ${Number(stock)}`);
   return NextResponse.json({
     data: { id, stock: Number(stock) },
     source: "mysql",

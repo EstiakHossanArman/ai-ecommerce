@@ -72,7 +72,7 @@ export default function ProductDetail({
                   className={cn("size-20 shrink-0 overflow-hidden rounded-lg border-2 transition", index === active ? "border-foreground" : "border-transparent opacity-70 hover:opacity-100")}
                   onClick={() => setActive(index)}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt="" className="size-full object-cover" />
+                  <img src={src} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
                 </button>
               ))}
             </div>

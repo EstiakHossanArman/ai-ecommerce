@@ -41,7 +41,7 @@ export default function ProductCard({ product, onWishlistChange }: { product: Pr
         <Link href={`/products/${product.slug}`} className="block aspect-square overflow-hidden bg-secondary">
           {product.image && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={product.image} alt={product.name} className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+            <img src={product.image} alt={product.name} loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
           )}
         </Link>
         {product.badge && <Badge className="absolute left-3 top-3 bg-[#c86542] text-white">{product.badge}</Badge>}

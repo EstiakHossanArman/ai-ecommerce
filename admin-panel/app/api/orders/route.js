@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getDb } from "../../../lib/db";
 import { ensureSchema } from "../../../lib/migrate";
 import { esc, sendMail } from "../../../lib/mailer";
+import { logActivity } from "../../../lib/activity";
 
 const allowedStatuses = new Set([
   "pending",
@@ -53,7 +54,8 @@ export async function PATCH(request) {
   const rawId = String(body.id ?? "").replace(/^#NM-/i, "");
   const id = Number(rawId);
   const status = String(body.status ?? "").toLowerCase();
-  const trackingCode = String(body.tracking_code ?? "").trim();
+  let trackingCode = String(body.tracking_code ?? "").trim();
+  const keepTracking = body.tracking_code === undefined;
   const paymentStatus = body.payment_status ? String(body.payment_status).toLowerCase() : null;
   if (
     !Number.isInteger(id) ||
@@ -81,7 +83,7 @@ export async function PATCH(request) {
   try {
     await connection.beginTransaction();
     const [orders] = await connection.execute(
-      "SELECT id, status, payment_method, payment_status, email, customer_name FROM orders WHERE id = ? FOR UPDATE",
+      "SELECT id, status, payment_method, payment_status, email, customer_name, tracking_code FROM orders WHERE id = ? FOR UPDATE",
       [id],
     );
     if (!orders.length) {
@@ -93,6 +95,7 @@ export async function PATCH(request) {
     }
 
     const previousStatus = String(orders[0].status).toLowerCase();
+    if (keepTracking) trackingCode = orders[0].tracking_code ?? "";
     if (previousStatus === "cancelled" && status !== "cancelled") {
       await connection.rollback();
       return NextResponse.json(
@@ -148,6 +151,7 @@ export async function PATCH(request) {
       );
     }
     await connection.commit();
+    await logActivity(db, "order.update", `#NM-${String(id).padStart(4, "0")}: ${previousStatus} → ${status}${paymentStatus ? `, payment ${paymentStatus}` : ""}`);
     if (previousStatus !== status) notify = { email: orders[0].email, name: orders[0].customer_name };
     if (notify) {
       const ref = `#NM-${String(id).padStart(4, "0")}`;

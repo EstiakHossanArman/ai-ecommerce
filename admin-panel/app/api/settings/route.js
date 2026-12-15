@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb } from "../../../lib/db";
 import { ensureSchema } from "../../../lib/migrate";
+import { logActivity } from "../../../lib/activity";
 
 const defaults = {
   store_name: "ShopMart",
@@ -63,5 +64,6 @@ export async function PUT(request) {
       "INSERT INTO settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)",
       [key, String(value)],
     );
+  await logActivity(db, "settings.update", "Store settings changed");
   return NextResponse.json({ data, source: "mysql" });
 }

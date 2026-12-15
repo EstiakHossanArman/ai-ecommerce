@@ -256,6 +256,18 @@ export async function POST(request: Request) {
     }
     await connection.commit();
 
+    if (process.env.ADMIN_NOTIFY_EMAIL) {
+      try {
+        const [low] = await connection.query<RowDataPacket[]>("SELECT name, stock FROM products WHERE id IN (?) AND stock < 5", [Array.from(quantities.keys())]);
+        if (low.length) {
+          const list = low.map((p) => `<li>${esc(String(p.name))} — ${Number(p.stock) === 0 ? "<b>out of stock</b>" : `${Number(p.stock)} left`}</li>`).join("");
+          void sendMail(process.env.ADMIN_NOTIFY_EMAIL, "Low stock alert", `<p>These products need restocking after order ${orderRef(orderId)}:</p><ul>${list}</ul>`);
+        }
+      } catch (error) {
+        console.error("Low-stock check failed:", error);
+      }
+    }
+
     const ref = orderRef(orderId);
     const rows = Array.from(lines.values())
       .map((l) => `<li>${esc(byId.get(l.id)!.name)}${l.variant ? ` (${esc(l.variant)})` : ""} × ${l.quantity}</li>`)
